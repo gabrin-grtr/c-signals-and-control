@@ -1,0 +1,7 @@
+version: "0.1.0"
+description: "Multi-dimensional first-order Internal Model Controller (IMC) in C99."
+license: "Apache-2.0"
+maintainers:
+  - "Gabriel Rincon (Gartur) <gabrin.grtr@gmail.com>"
+dependencies:
+  idf: ">=4.4"

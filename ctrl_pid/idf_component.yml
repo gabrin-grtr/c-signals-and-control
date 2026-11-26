@@ -1,0 +1,7 @@
+version: "0.1.0"
+description: "Multi-dimensional PID controller in C99 with anti-windup and measurement derivative."
+license: "Apache-2.0"
+maintainers:
+  - "Gabriel Rincon (Gartur) <gabrin.grtr@gmail.com>"
+dependencies:
+  idf: ">=4.4"

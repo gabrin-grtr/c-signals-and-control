@@ -6,15 +6,17 @@ Computes control signals via Internal Model Control (IMC) exclusively for first-
 
 * Parameterized by static plant gain, dominant plant time constant, and desired closed-loop time constant.
 * Applies Tustin discretization and per-channel output saturation.
-* Does not support custom higher-order models or arbitrary transfer functions.
 
 ## Specifications
 
 * Header: `include/ctrl_imc.h`
 * Standard: C99
 * Supported model: first-order without delay (`plant_gain`, `plant_time_constant_s`)
+* Limitations: does not support higher-order models or arbitrary transfer functions
 
 ## Quick Start
+
+### Scalar Example
 
 ```c
 #include "ctrl_imc.h"
@@ -58,7 +60,9 @@ float u_2d[2] = {0};
 ctrl_imc_process(imc_2d, ref, fb, u_2d);
 ```
 
-Build and run unit tests:
+## Building and Testing
+
+From the repository root, build and run host unit tests:
 
 ```bash
 cmake -S . -B build

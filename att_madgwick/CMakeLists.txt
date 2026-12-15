@@ -1,9 +1,7 @@
-# CMakeLists.txt
 if(DEFINED IDF_VER)
     idf_component_register(
         SRCS "src/att_madgwick.c"
         INCLUDE_DIRS "include"
-    REQUIRES # Zero hardware dependencies
     )
 else()
     cmake_minimum_required(VERSION 3.16)

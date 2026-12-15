@@ -37,7 +37,9 @@ att_madgwick_euler_t euler = {0};
 att_madgwick_get_euler_deg(ahrs, &euler);
 ```
 
-Build and run unit tests:
+## Building and Testing
+
+From the repository root, build and run host unit tests:
 
 ```bash
 cmake -S . -B build

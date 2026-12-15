@@ -16,6 +16,8 @@ Attenuates high-frequency noise in numeric signals using a discrete first-order 
 
 ## Quick Start
 
+### Scalar Example
+
 ```c
 #include "filter_lpf.h"
 
@@ -50,7 +52,9 @@ float out[3] = {0};
 filter_lpf_process(lpf_3d, in, out);
 ```
 
-Build and run unit tests:
+## Building and Testing
+
+From the repository root, build and run host unit tests:
 
 ```bash
 cmake -S . -B build

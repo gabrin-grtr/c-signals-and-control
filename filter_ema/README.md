@@ -16,6 +16,8 @@ Smooths measurement series by giving higher weight to recent samples with minima
 
 ## Quick Start
 
+### Scalar Example
+
 ```c
 #include "filter_ema.h"
 
@@ -48,7 +50,9 @@ float out[3] = {0};
 filter_ema_process(ema_3d, in, out);
 ```
 
-Build and run unit tests:
+## Building and Testing
+
+From the repository root, build and run host unit tests:
 
 ```bash
 cmake -S . -B build

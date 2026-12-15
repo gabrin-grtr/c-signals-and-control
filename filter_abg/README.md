@@ -16,6 +16,8 @@ Estimates filtered position, velocity, and acceleration from noisy position meas
 
 ## Quick Start
 
+### Scalar Example
+
 ```c
 #include "filter_abg.h"
 
@@ -50,7 +52,9 @@ filter_abg_output_t out_2d = { .position = pos, .velocity = vel, .acceleration =
 filter_abg_process(abg_2d, pos_in, &out_2d);
 ```
 
-Build and run unit tests:
+## Building and Testing
+
+From the repository root, build and run host unit tests:
 
 ```bash
 cmake -S . -B build

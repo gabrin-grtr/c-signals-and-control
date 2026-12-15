@@ -1,19 +1,19 @@
 # First-Order Low-Pass Filter
 
-Attenuates high-frequency noise in numeric signals using a discrete first-order filter.
+Smooths noisy sensor readings by attenuating rapid high-frequency fluctuations while preserving slower underlying trends.
 
 ## Features
 
-* Supports configuration by cutoff frequency in hertz or direct smoothing factor.
-* Processes single or multiple channels in parallel with independent per-channel frequencies.
-* Allows setting the initial state to avoid startup transients and rejects non-finite inputs.
+* Computes `y[k] = alpha * u[k] + (1 - alpha) * y[k-1]` per channel.
+* Supports direct smoothing factor `alpha` or Backward-Euler cutoff configuration `alpha = (2*pi*fc*dt) / (1 + 2*pi*fc*dt)`.
+* Processes single or multiple channels with independent per-channel frequencies and rejects non-finite inputs.
 
 ## Specifications
 
 * Header: `include/filter_lpf.h`
 * Standard: C99
 * Data type: `csc_real_t` (`FILTER_LPF_BUFFER_SIZE(dim)` elements)
-* Units & ranges: `alpha` in `(0.0, 1.0]`, `cutoff_freq_hz` (`[Hz]`, `-3 dB`), `sample_period_s` (`[s]`, `> 0`)
+* Variables, units & ranges: `alpha` dimensionless in `(0.0, 1.0]` (`1.0` passes input unchanged); `cutoff_freq_hz` (`fc`) in `[Hz]` (`> 0`, `-3 dB` point); `sample_period_s` (`dt`) in `[s]` (`> 0`)
 * Mandatory fields: `dim` (`> 0`), `memory_buffer` (for `filter_lpf_init`), plus `alpha` (direct mode) or `cutoff_freq_hz` and `sample_period_s` (cutoff mode)
 * Defaults when zero-initialized: `mode = FILTER_LPF_INIT_DIRECT`
 

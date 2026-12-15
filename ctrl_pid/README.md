@@ -1,13 +1,13 @@
 # N-Dimensional PID Controller
 
-Regulates one or more physical variables toward a target reference using proportional, integral, and derivative feedback.
+Regulates one or more physical variables such as motor speed, position, or temperature toward target setpoints using proportional, integral, and derivative feedback.
 
 ## Features
 
-* Stops integral accumulation when the output reaches saturation limits.
-* Computes the derivative term on the measurement to avoid setpoint derivative kick.
-* Supports external derivative input, feedforward signals, and runtime gain updates.
-* Enforces output clamping, slew-rate limiting, non-finite input protection, and explicit safe-state fallback.
+* Computes `u = kp * e + ki * integral(e) - kd * dy/dt + ff`, where `e = r - y`.
+* Stops integral accumulation when the output reaches saturation limits in the error direction.
+* Computes the derivative term on the measurement `y` to avoid output spikes on setpoint steps.
+* Supports external derivative input, feedforward signals, slew-rate limiting, non-finite input rejection, and safe-state fallback.
 
 ## Specifications
 
@@ -15,7 +15,7 @@ Regulates one or more physical variables toward a target reference using proport
 * Standard: C99
 * Data type: `csc_real_t` (`float` by default, `double` if `CSC_USE_DOUBLE=ON`)
 * Buffer size: `CTRL_PID_BUFFER_SIZE(dim)` elements of `csc_real_t`
-* Units: `sample_period_s` (`[s]`, `> 0`), `kp` (`[u/y]`), `ki` (`[u/(y*s)]`), `kd` (`[u*s/y]`), `max_rate_per_s` (`[u/s]`)
+* Variables & units: `r, y` in measurement units `[y]`; `u, ff, out_min, out_max, safe_output` in actuator units `[u]`; `sample_period_s` in `[s]` (`> 0`); `kp` in `[u/y]`; `ki` in `[u/(y*s)]`; `kd` in `[u*s/y]`; `max_rate_per_s` in `[u/s]`
 * Mandatory fields: `dim` (`> 0`), `sample_period_s` (`> 0`), `memory_buffer` (for `ctrl_pid_init`)
 * Defaults when zero-initialized: `kp = ki = kd = 0`, `out_min = out_max = 0` (unbounded), `max_rate_per_s <= 0` (disabled), `safe_output = 0`
 

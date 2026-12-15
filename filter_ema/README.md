@@ -1,19 +1,19 @@
 # Exponential Moving Average Filter
 
-Smooths measurement series by giving higher weight to recent samples.
+Computes a running weighted average that reacts faster to recent sensor samples than to older ones, using fixed memory independent of window length.
 
 ## Features
 
-* Accepts configuration by direct alpha factor or equivalent sample window length.
-* Supports scalar and multi-channel vector processing.
-* Allows setting the initial state via `filter_ema_set_state()` and rejects non-finite inputs.
+* Computes `S[k] = alpha * Y[k] + (1 - alpha) * S[k-1]` per channel.
+* Accepts direct `alpha` or equivalent window length `N` (`alpha = 2 / (N + 1)`).
+* Supports scalar and multi-channel processing, initial state preloading via `filter_ema_set_state()`, and non-finite input rejection.
 
 ## Specifications
 
 * Header: `include/filter_ema.h`
 * Standard: C99
 * Data type: `csc_real_t` (`FILTER_EMA_BUFFER_SIZE(dim)` elements)
-* Ranges & formula: `alpha` in `(0.0, 1.0]`; window mode `N >= 1` (`alpha = 2 / (N + 1)`)
+* Variables & ranges: `alpha` dimensionless in `(0.0, 1.0]` (`1.0` passes input unchanged); `window_samples` (`N`) integer `>= 1`
 * Mandatory fields: `dim` (`> 0`), `memory_buffer` (for `filter_ema_init`), plus `alpha` (alpha mode) or `window_samples` (window mode)
 * Defaults when zero-initialized: `mode = FILTER_EMA_INIT_ALPHA`
 

@@ -18,6 +18,7 @@ Modular C99 library collection for signal filtering, state estimation, and dynam
 
 * Language: C99
 * Memory model: static allocation by default (`CSC_ENABLE_DYNAMIC_ALLOC=OFF`)
+* Error handling: all modules return `csc_status_t` (`CSC_OK == 0`, negative on failure) and reject non-finite inputs (`NaN` / `Inf`) without corrupting internal state
 * Build system: CMake 3.16 or higher
 
 ## Building and Testing

@@ -1,20 +1,20 @@
 # Madgwick Attitude Estimator
 
-Fuses inertial and magnetic measurements to estimate 3D orientation in quaternions and Euler angles.
+Estimates 3D orientation by integrating gyroscope angular rates and correcting drift with accelerometer gravity and optional magnetometer heading measurements.
 
 ## Features
 
-* Operates in 6-DOF mode (accelerometer and gyroscope) or 9-DOF mode (with magnetometer).
-* Includes geometric axis remapping to align the sensor with the vehicle or system frame.
-* Outputs orientation in unit quaternions, radians, and degrees, and rejects non-finite inputs.
+* Operates in 6-DOF mode (accelerometer and gyroscope) or 9-DOF mode (with magnetometer; falls back to 6-DOF if magnetic norm is near zero).
+* Includes geometric axis remapping to align physical PCB sensor axes with the vehicle or system body frame.
+* Outputs orientation in unit quaternions and intrinsic ZYX Euler angles, and rejects non-finite inputs.
 
 ## Specifications
 
 * Header: `include/att_madgwick.h`
 * Standard: C99
 * Data type: `float`
-* Input units: gyroscope (`[rad/s]`), accelerometer (`[m/s^2]` or `[g]`), magnetometer (`[uT]`), `sample_period_s` (`[s]`, `> 0`), `beta` (dimensionless, `>= 0`)
-* Output format: unit quaternion `[q0, q1, q2, q3]` (`[w, x, y, z]`) and Euler angles (`[rad]` or `[deg]`)
+* Variables, units & domains: gyroscope in `[rad/s]`; accelerometer in `[m/s^2]` or `[g]`; magnetometer in `[uT]` or normalized; `sample_period_s` in `[s]` (`> 0`); `beta` dimensionless (`>= 0`)
+* Output format: unit quaternion `[q0, q1, q2, q3]` (`[w, x, y, z]`) and Euler angles (`roll` X, `pitch` Y in `[-pi/2, pi/2]`, `yaw` Z) in `[rad]` or `[deg]`
 * Mandatory fields: `sample_period_s` (`> 0`)
 * Defaults when zero-initialized: `beta = 0.1`, `remap = identity (+X, +Y, +Z)`
 

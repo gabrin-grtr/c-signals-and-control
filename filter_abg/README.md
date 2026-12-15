@@ -1,11 +1,11 @@
 # Alpha-Beta-Gamma Tracking Filter
 
-Estimates filtered position, velocity, and acceleration from noisy position measurements.
+Estimates smooth position, velocity, and acceleration from noisy position measurements alone, without matrix inversions or covariance storage.
 
 ## Features
 
-* Computes position, velocity, and acceleration simultaneously without covariance matrices.
-* Supports initialization with explicit gains or statistical maneuverability and noise parameters.
+* Computes `position`, `velocity`, and `acceleration` simultaneously using a kinematic prediction-correction loop.
+* Supports explicit gains (`alpha`, `beta`, `gamma`) or automatic Kalata steady-state gains from `maneuverability` and `measurement_noise`.
 * Supports scalar and multi-dimensional operation and rejects non-finite inputs.
 
 ## Specifications
@@ -13,7 +13,7 @@ Estimates filtered position, velocity, and acceleration from noisy position meas
 * Header: `include/filter_abg.h`
 * Standard: C99
 * Data type: `csc_real_t` (`FILTER_ABG_BUFFER_SIZE(dim)` elements)
-* Units & output: `sample_period_s` (`[s]`, `> 0`); outputs `position` (`[unit]`), `velocity` (`[unit/s]`), `acceleration` (`[unit/s^2]`) in `filter_abg_output_t` or `filter_abg_output_scalar_t`
+* Variables, units & domains: `sample_period_s` (`dt`) in `[s]` (`> 0`); outputs `position` (`[unit]`), `velocity` (`[unit/s]`), `acceleration` (`[unit/s^2]`); direct gains `alpha` in `(0, 1)`, `beta > 0`, `gamma > 0` with `2*alpha + beta + 0.5*gamma < 4`; statistical mode `maneuverability > 0`, `measurement_noise > 0`
 * Mandatory fields: `dim` (`> 0`), `sample_period_s`, `memory_buffer` (for `filter_abg_init`), plus `direct` gains or `statistical` parameters
 * Defaults when zero-initialized: `mode = FILTER_ABG_INIT_DIRECT`
 

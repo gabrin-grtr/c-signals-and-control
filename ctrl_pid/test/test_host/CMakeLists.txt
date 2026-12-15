@@ -1,4 +1,3 @@
-# test/test_host/CMakeLists.txt
 cmake_minimum_required(VERSION 3.16)
 project(test_ctrl_pid_host C)
 

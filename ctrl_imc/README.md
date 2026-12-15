@@ -18,7 +18,7 @@ $$
 \begin{aligned}
 e[k] &= r[k] - y[k] \\
 u_{\text{raw}}[k] &= u[k-1] + k_1 \, e[k] + k_2 \, e[k-1] \\
-u[k] &= \text{rate\_limit}\Big(\text{clamp}(u_{\text{raw}}[k],\, u_{\min},\, u_{\max})\Big)
+u[k] &= \operatorname{rateLimit}\Big(\operatorname{clamp}(u_{\text{raw}}[k],\, u_{\min},\, u_{\max})\Big)
 \end{aligned}
 $$
 
@@ -49,14 +49,14 @@ $$
 | Field | Unit | Valid Domain | Default (zero-init) |
 | :--- | :--- | :--- | :--- |
 | `dim` | — | `> 0` | Mandatory |
-| `sample_period_s` ($\Delta t$) | $\text{s}$ | `> 0` | Mandatory |
-| `plant_gain` ($K_p$) | $[y/u]$ | $\|K_p\| \ge 10^{-6}$ | Mandatory |
-| `plant_time_constant_s` ($\tau_p$) | $\text{s}$ | `> 0` | Mandatory |
-| `control_time_constant_s` ($\tau_c$) | $\text{s}$ | `> 0` | Mandatory |
+| `sample_period_s` ($\Delta t$) | `s` | `> 0` | Mandatory |
+| `plant_gain` ($K_p$) | `y/u` | $\lvert K_p \rvert \ge 10^{-6}$ | Mandatory |
+| `plant_time_constant_s` ($\tau_p$) | `s` | `> 0` | Mandatory |
+| `control_time_constant_s` ($\tau_c$) | `s` | `> 0` | Mandatory |
 | `memory_buffer` | — | Size `CTRL_IMC_BUFFER_SIZE(dim)` | Mandatory for `init` |
-| `out_min`, `out_max` | $[u]$ | `out_max > out_min` | Both `0` (unbounded) |
-| `max_rate_per_s` | $[u/\text{s}]$ | Finite | `<= 0` (disabled) |
-| `safe_output` | $[u]$ | Finite | `0` |
+| `out_min`, `out_max` | `u` | `out_max > out_min` | Both `0` (unbounded) |
+| `max_rate_per_s` | `u/s` | Finite | `<= 0` (disabled) |
+| `safe_output` | `u` | Finite | `0` |
 
 ## Core API Reference
 

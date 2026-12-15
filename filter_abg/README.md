@@ -6,7 +6,7 @@ Use `filter_abg` when you need clean velocity or acceleration estimates for stat
 
 ## Mathematical Model
 
-For each channel at sampling period $\Delta t = \text{sample\_period\_s}$, the filter predicts the next kinematic state and corrects it using the measurement residual $r[k]$:
+For each channel at sampling period $\Delta t$ (`sample_period_s`), the filter predicts the next kinematic state and corrects it using the measurement residual $r[k]$:
 
 $$
 \begin{aligned}
@@ -19,7 +19,7 @@ a[k] &= a[k-1] + \frac{2\gamma}{\Delta t^2} \, r[k]
 \end{aligned}
 $$
 
-In statistical mode (`FILTER_ABG_INIT_STATISTICAL`), optimal steady-state gains are computed from the Kalata tracking index $\lambda = \frac{\Delta t^2 \cdot \text{maneuverability}}{\text{measurement\_noise}}$ by solving $2s^3 + (\lambda - 6)s^2 + (\lambda + 6)s - 2 = 0$ via Newton-Raphson:
+In statistical mode (`FILTER_ABG_INIT_STATISTICAL`), optimal steady-state gains are computed from the Kalata tracking index $\lambda = \frac{\Delta t^2 \cdot m}{\sigma_v^2}$ (where $m$ is `maneuverability` and $\sigma_v^2$ is `measurement_noise`) by solving $2s^3 + (\lambda - 6)s^2 + (\lambda + 6)s - 2 = 0$ via Newton-Raphson:
 
 $$
 \alpha = 1 - s^2, \qquad \beta = 2(s^2 - 2s + 1), \qquad \gamma = \frac{\beta^2}{\alpha}
@@ -48,11 +48,11 @@ $$
 | :--- | :--- | :--- | :--- |
 | `dim` | — | `> 0` | Mandatory |
 | `mode` | — | `DIRECT` or `STATISTICAL` | `FILTER_ABG_INIT_DIRECT` |
-| `sample_period_s` ($\Delta t$) | $\text{s}$ | `> 0` | Mandatory |
+| `sample_period_s` ($\Delta t$) | `s` | `> 0` | Mandatory |
 | `memory_buffer` | — | Size `FILTER_ABG_BUFFER_SIZE(dim)` | Mandatory for `init` |
-| `direct.alpha`, `beta`, `gamma` | — | $\alpha \in (0,1)$, $\beta,\gamma > 0$, $2\alpha+\beta+0.5\gamma < 4$ | Mandatory in `DIRECT` |
+| `direct.alpha`, `beta`, `gamma` | — | `0 < a < 1`, `b, g > 0`, `2a + b + 0.5g < 4` | Mandatory in `DIRECT` |
 | `statistical.maneuverability`, `measurement_noise` | — | Both `> 0` | Mandatory in `STATISTICAL` |
-| `position`, `velocity`, `acceleration` | $[\text{unit}]$, $[\text{unit/s}]$, $[\text{unit/s}^2]$ | Finite | Output / `set_state` |
+| `position`, `velocity`, `acceleration` | `unit`, `unit/s`, `unit/s²` | Finite | Output / `set_state` |
 
 ## Core API Reference
 

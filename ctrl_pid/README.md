@@ -6,14 +6,14 @@ Use `ctrl_pid` when you want direct tuning via gains ($K_p$, $K_i$, $K_d$) or wh
 
 ## Mathematical Model
 
-At discrete sample $k$ with fixed sampling period $\Delta t = \text{sample\_period\_s}$, the controller computes the error $e[k] = r[k] - y[k]$ and updates each channel as:
+At discrete sample $k$ with fixed sampling period $\Delta t$ (`sample_period_s`), the controller computes the error $e[k] = r[k] - y[k]$ and updates each channel as:
 
 $$
 \begin{aligned}
 P[k] &= K_p \, e[k] \\
 D[k] &= -K_d \, \frac{y[k] - y[k-1]}{\Delta t} \quad (\text{or } -K_d \, \dot{y}_{\text{obs}}[k]) \\
 u_{\text{unsat}}[k] &= P[k] + I[k-1] + D[k] + u_{\text{ff}}[k] \\
-u[k] &= \text{rate\_limit}\Big(\text{clamp}(u_{\text{unsat}}[k],\, u_{\min},\, u_{\max})\Big) \\
+u[k] &= \operatorname{rateLimit}\Big(\operatorname{clamp}(u_{\text{unsat}}[k],\, u_{\min},\, u_{\max})\Big) \\
 I[k] &= \begin{cases}
 I[k-1] & \text{if } u_{\text{unsat}}[k] > u_{\max} \text{ and } e[k] > 0 \\
 I[k-1] & \text{if } u_{\text{unsat}}[k] < u_{\min} \text{ and } e[k] < 0 \\
@@ -26,7 +26,7 @@ $$
 
 * **Anti-windup clamping:** pauses integral accumulation whenever the output saturates in the same direction as the error, preventing overshoot after sustained saturation.
 * **Derivative on measurement:** differentiates $-y[k]$ instead of $e[k]$ so sudden setpoint steps do not cause derivative spikes.
-* **Slew-rate limiting:** when `max_rate_per_s > 0`, clamps output changes between samples to $\pm \text{max\_rate\_per\_s} \cdot \Delta t$.
+* **Slew-rate limiting:** when `max_rate_per_s > 0`, clamps output changes between samples to `±max_rate_per_s * dt`.
 * **Non-finite protection:** if any input (`setpoints`, `measurements`, `feedforwards`, or `observer_derivatives`) is `NaN` or `Inf`, `ctrl_pid_process()` emits `safe_output` clamped to `[out_min, out_max]`, sets `CSC_FAULT_NON_FINITE_INPUT`, and returns `CSC_ERR_NON_FINITE` without corrupting internal state.
 * **Safe state:** `ctrl_pid_enter_safe_state()` zeros integral accumulators and forces `safe_output` until `ctrl_pid_clear_safe_state()` or `ctrl_pid_reset()` is called.
 
@@ -45,14 +45,14 @@ $$
 | Field | Unit | Valid Domain | Default (zero-init) |
 | :--- | :--- | :--- | :--- |
 | `dim` | — | `> 0` | Mandatory |
-| `sample_period_s` ($\Delta t$) | $\text{s}$ | `> 0` | Mandatory |
+| `sample_period_s` ($\Delta t$) | `s` | `> 0` | Mandatory |
 | `memory_buffer` | — | Size `CTRL_PID_BUFFER_SIZE(dim)` | Mandatory for `init` |
-| `kp` / `kp_array` | $[u/y]$ | Finite | `0` |
-| `ki` / `ki_array` | $[u/(y \cdot \text{s})]$ | Finite | `0` |
-| `kd` / `kd_array` | $[u \cdot \text{s}/y]$ | Finite | `0` |
-| `out_min`, `out_max` | $[u]$ | `out_max > out_min` | Both `0` (unbounded) |
-| `max_rate_per_s` | $[u/\text{s}]$ | Finite | `<= 0` (disabled) |
-| `safe_output` | $[u]$ | Finite | `0` |
+| `kp` / `kp_array` | `u/y` | Finite | `0` |
+| `ki` / `ki_array` | `u/(y·s)` | Finite | `0` |
+| `kd` / `kd_array` | `u·s/y` | Finite | `0` |
+| `out_min`, `out_max` | `u` | `out_max > out_min` | Both `0` (unbounded) |
+| `max_rate_per_s` | `u/s` | Finite | `<= 0` (disabled) |
+| `safe_output` | `u` | Finite | `0` |
 
 ## Core API Reference
 

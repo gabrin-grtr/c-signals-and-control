@@ -43,8 +43,8 @@ $$
 | `mode` | — | `FILTER_LPF_INIT_DIRECT` or `CUTOFF` | `FILTER_LPF_INIT_DIRECT` |
 | `memory_buffer` | — | Size `FILTER_LPF_BUFFER_SIZE(dim)` | Mandatory for `init` |
 | `alpha` / `alpha_array` | — | `(0.0, 1.0]` | Mandatory in `DIRECT` |
-| `cutoff_freq_hz` / `cutoff_freq_hz_array` ($f_c$) | $\text{Hz}$ | `> 0` | Mandatory in `CUTOFF` |
-| `sample_period_s` ($\Delta t$) | $\text{s}$ | `> 0` | Mandatory in `CUTOFF` |
+| `cutoff_freq_hz` / `cutoff_freq_hz_array` ($f_c$) | `Hz` | `> 0` | Mandatory in `CUTOFF` |
+| `sample_period_s` ($\Delta t$) | `s` | `> 0` | Mandatory in `CUTOFF` |
 
 ## Core API Reference
 

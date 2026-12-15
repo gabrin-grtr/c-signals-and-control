@@ -6,7 +6,7 @@ Use `att_madgwick` on drones, robots, or handheld devices equipped with a 6-DOF 
 
 ## Mathematical Model
 
-At each sampling period $\Delta t = \text{sample\_period\_s}$, the estimator updates the unit quaternion $\mathbf{q} = [q_0, q_1, q_2, q_3]^\top = [w, x, y, z]^\top$ by fusing gyroscope integration with a gradient-descent correction step weighted by $\beta$:
+At each sampling period $\Delta t$ (`sample_period_s`), the estimator updates the unit quaternion $\mathbf{q} = [q_0, q_1, q_2, q_3]^\top = [w, x, y, z]^\top$ by fusing gyroscope integration with a gradient-descent correction step weighted by $\beta$:
 
 $$
 \dot{\mathbf{q}} = \frac{1}{2} \, \mathbf{q} \otimes \begin{bmatrix} 0 \\ \omega_x \\ \omega_y \\ \omega_z \end{bmatrix} - \beta \, \frac{\nabla f(\mathbf{q}, \hat{\mathbf{a}}, \hat{\mathbf{m}})}{\|\nabla f(\mathbf{q}, \hat{\mathbf{a}}, \hat{\mathbf{m}})\|}
@@ -43,18 +43,18 @@ $$
 | Numeric type | `float` |
 | Static storage | `att_madgwick_storage_t` (caller-owned, zero heap by default) |
 | Quaternion layout | `[q0, q1, q2, q3] = [w, x, y, z]` (unit norm, identity `[1, 0, 0, 0]`) |
-| Euler convention | Intrinsic ZYX (`roll` X, `pitch` Y in $[-\pi/2, \pi/2]$, `yaw` Z) |
+| Euler convention | Intrinsic ZYX (`roll` X, `pitch` Y in $-\pi/2$ to $\pi/2$, `yaw` Z) |
 
 ### Parameters, Units, and Domains
 
 | Field / Input | Unit | Valid Domain | Default (zero-init) |
 | :--- | :--- | :--- | :--- |
-| `sample_period_s` ($\Delta t$) | $\text{s}$ | `> 0` | Mandatory |
-| `beta` | — | `>= 0` (typical `0.03–0.2`) | `0` $\rightarrow$ `0.1` |
-| `remap` | — | `source_axis` in `0..2`, `sign` in `{+1, -1}` | All zero $\rightarrow$ identity (`+X, +Y, +Z`) |
-| `gx, gy, gz` | $\text{rad/s}$ | Finite | Runtime input |
-| `ax, ay, az` | $\text{m/s}^2$ or $g$ | Finite | Runtime input |
-| `mx, my, mz` | $\mu\text{T}$ or normalized | Finite | Runtime input (9-DOF) |
+| `sample_period_s` ($\Delta t$) | `s` | `> 0` | Mandatory |
+| `beta` | — | `>= 0` (typical `0.03–0.2`) | `0` → `0.1` |
+| `remap` | — | `source_axis` in `0..2`, `sign` in `{+1, -1}` | All zero → identity (`+X, +Y, +Z`) |
+| `gx, gy, gz` | `rad/s` | Finite | Runtime input |
+| `ax, ay, az` | `m/s²` or `g` | Finite | Runtime input |
+| `mx, my, mz` | `µT` or normalized | Finite | Runtime input (9-DOF) |
 
 ## Core API Reference
 

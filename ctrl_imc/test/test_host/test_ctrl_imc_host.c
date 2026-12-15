@@ -1,6 +1,6 @@
 /**
  * @file test_ctrl_imc_host.c
- * @brief Host unit tests for N-D framework-agnostic first-order IMC controller.
+ * @brief Host unit tests for ctrl_imc.
  */
 
 #include <stdio.h>

@@ -1,6 +1,6 @@
 /**
  * @file ctrl_imc.c
- * @brief Implementation of N-Dimensional, Framework-Agnostic First-Order IMC.
+ * @brief N-dimensional first-order IMC controller implementation.
  */
 
 #include "ctrl_imc.h"

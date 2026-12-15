@@ -1,6 +1,6 @@
 /**
  * @file test_filter_abg_mcu.c
- * @brief ESP-IDF Unity-compliant test for N-D Alpha-Beta-Gamma filter.
+ * @brief MCU unit tests for filter_abg (Unity).
  */
 
 #include "unity.h"

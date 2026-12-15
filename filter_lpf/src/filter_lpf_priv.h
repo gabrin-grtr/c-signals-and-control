@@ -1,6 +1,6 @@
 /**
  * @file filter_lpf_priv.h
- * @brief Internal concrete representation for N-dimensional low-pass filter.
+ * @brief Private state for filter_lpf.
  */
 
 #pragma once

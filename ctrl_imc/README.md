@@ -1,6 +1,6 @@
 # First-Order IMC Controller
 
-Computes control signals via Internal Model Control (IMC) exclusively for first-order systems.
+First-order Internal Model Control (IMC) controller.
 
 ## Features
 

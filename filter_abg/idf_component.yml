@@ -1,5 +1,5 @@
 version: "0.1.0"
-description: "Multi-dimensional Alpha-Beta-Gamma tracking observer in C99."
+description: "N-dimensional Alpha-Beta-Gamma tracking filter in C99."
 license: "Apache-2.0"
 maintainers:
   - "Gabriel Rincon (Gartur) <gabrin.grtr@gmail.com>"

@@ -1,6 +1,6 @@
 /**
  * @file test_filter_abg_host.c
- * @brief Host unit tests for N-D framework-agnostic Alpha-Beta-Gamma filter.
+ * @brief Host unit tests for filter_abg.
  */
 
 #include <stdio.h>
@@ -197,7 +197,7 @@ static void test_partial_nullable_outputs(void)
     assert(filter_abg_process(filter, raw, &out_pos_only) == FILTER_ABG_OK);
     assert(fabsf(pos[0] - 5.0f) < 1e-3f);
 
-    /* Null out_state entirely should also succeed (filter internal state still updates) */
+    /* Passing NULL for out_state still updates internal filter state. */
     assert(filter_abg_process(filter, raw, NULL) == FILTER_ABG_OK);
 
     assert(filter_abg_deinit(filter) == FILTER_ABG_OK);

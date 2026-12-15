@@ -116,7 +116,7 @@ csc_status_t ctrl_pid_is_saturated(ctrl_pid_handle_t pid, size_t channel, bool *
  *
  * @param[in]  pid                  Controller handle.
  * @param[in]  setpoints            Target references (size dim).
- * @param[in]  measurements         Current process values (size dim).
+ * @param[in]  measurements         Current process measurements (size dim).
  * @param[in]  feedforwards         Optional feedforward terms (size dim, may be NULL).
  * @param[in]  observer_derivatives Optional external dy/dt values (size dim, may be NULL).
  * @param[out] out_control_signals  Computed control outputs (size dim).

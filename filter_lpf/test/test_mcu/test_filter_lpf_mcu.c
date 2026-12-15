@@ -1,6 +1,6 @@
 /**
  * @file test_filter_lpf_mcu.c
- * @brief ESP-IDF Unity-compliant test for N-D low-pass filter.
+ * @brief MCU unit tests for filter_lpf (Unity).
  */
 
 #include "unity.h"

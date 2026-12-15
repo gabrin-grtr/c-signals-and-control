@@ -1,6 +1,6 @@
 /**
  * @file filter_ema_priv.h
- * @brief Internal concrete representation for N-dimensional EMA filter.
+ * @brief Private state for filter_ema.
  */
 
 #pragma once

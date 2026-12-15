@@ -1,6 +1,6 @@
 /**
  * @file test_ctrl_imc_mcu.c
- * @brief ESP-IDF Unity-compliant test for N-D first-order IMC controller.
+ * @brief MCU unit tests for ctrl_imc (Unity).
  */
 
 #include "unity.h"

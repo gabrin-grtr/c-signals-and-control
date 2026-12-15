@@ -1,6 +1,6 @@
 /**
  * @file att_madgwick_priv.h
- * @brief Internal concrete representation for Madgwick AHRS filter.
+ * @brief Private state for att_madgwick.
  */
 
 #pragma once

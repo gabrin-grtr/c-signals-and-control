@@ -1,6 +1,6 @@
 /**
  * @file test_att_madgwick_mcu.c
- * @brief ESP-IDF Unity-compliant test for Madgwick AHRS.
+ * @brief MCU unit tests for att_madgwick (Unity).
  */
 
 #include "unity.h"

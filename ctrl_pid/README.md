@@ -13,7 +13,7 @@ Regulates one or more physical variables toward a target reference using proport
 
 * Header: `include/ctrl_pid.h`
 * Standard: C99
-* Sample period: `sample_period_s` in seconds (`> 0.0`)
+* Sample period: `sample_period_s` (`> 0.0`)
 * Dependencies: `core/include`
 
 ## Quick Start
@@ -68,10 +68,10 @@ ctrl_pid_config_t cfg_2d = {
 ctrl_pid_handle_t pid_2d = NULL;
 ctrl_pid_init(&pid_2d_storage, &cfg_2d, &pid_2d);
 
-const csc_real_t ref[2] = { 10.0f, -5.0f };
-const csc_real_t fb[2]  = { 8.2f, -4.1f };
+const csc_real_t ref[2]  = { 10.0f, -5.0f };
+const csc_real_t meas[2] = { 8.2f, -4.1f };
 csc_real_t u_2d[2] = {0};
-ctrl_pid_process(pid_2d, ref, fb, NULL, NULL, u_2d);
+ctrl_pid_process(pid_2d, ref, meas, NULL, NULL, u_2d);
 ```
 
 ## Building and Testing

@@ -1,6 +1,6 @@
 # Exponential Moving Average Filter
 
-Smooths measurement series by giving higher weight to recent samples with minimal memory usage.
+Smooths measurement series by giving higher weight to recent samples.
 
 ## Features
 

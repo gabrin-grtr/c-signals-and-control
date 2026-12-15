@@ -1,6 +1,6 @@
 /**
  * @file filter_lpf.c
- * @brief Implementation of N-Dimensional, Framework-Agnostic Low-Pass Filter.
+ * @brief N-dimensional first-order low-pass filter implementation.
  */
 
 #include "filter_lpf.h"

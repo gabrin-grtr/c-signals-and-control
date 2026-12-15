@@ -1,6 +1,6 @@
 /**
  * @file filter_abg.c
- * @brief Implementation of N-Dimensional, Framework-Agnostic Alpha-Beta-Gamma filter.
+ * @brief N-dimensional Alpha-Beta-Gamma filter implementation.
  */
 
 #include "filter_abg.h"

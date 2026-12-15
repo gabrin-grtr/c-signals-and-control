@@ -1,6 +1,6 @@
 /**
  * @file test_filter_lpf_host.c
- * @brief Host unit tests for N-D framework-agnostic low-pass filter.
+ * @brief Host unit tests for filter_lpf.
  */
 
 #include <stdio.h>

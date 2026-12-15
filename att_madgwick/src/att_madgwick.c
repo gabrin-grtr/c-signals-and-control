@@ -1,6 +1,6 @@
 /**
  * @file att_madgwick.c
- * @brief Implementation of Framework-Agnostic Madgwick AHRS algorithm.
+ * @brief Madgwick AHRS attitude estimator implementation.
  */
 
 #include "att_madgwick.h"

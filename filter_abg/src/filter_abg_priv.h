@@ -1,6 +1,6 @@
 /**
  * @file filter_abg_priv.h
- * @brief Internal concrete representation for N-dimensional Alpha-Beta-Gamma filter.
+ * @brief Private state for filter_abg.
  */
 
 #pragma once

@@ -1,6 +1,6 @@
 /**
  * @file test_att_madgwick_host.c
- * @brief Host unit tests for framework-agnostic Madgwick AHRS.
+ * @brief Host unit tests for att_madgwick.
  */
 
 #include <stdio.h>

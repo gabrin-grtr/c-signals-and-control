@@ -1,6 +1,6 @@
 /**
  * @file filter_ema.c
- * @brief Implementation of N-Dimensional, Framework-Agnostic EMA Filter.
+ * @brief N-dimensional exponential moving average filter implementation.
  */
 
 #include "filter_ema.h"

@@ -1,6 +1,6 @@
 /**
  * @file test_filter_ema_mcu.c
- * @brief ESP-IDF Unity-compliant test for N-D Exponential Moving Average filter.
+ * @brief MCU unit tests for filter_ema (Unity).
  */
 
 #include "unity.h"

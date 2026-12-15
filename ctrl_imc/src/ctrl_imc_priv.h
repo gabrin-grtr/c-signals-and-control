@@ -1,6 +1,6 @@
 /**
  * @file ctrl_imc_priv.h
- * @brief Internal concrete structure definition for N-dimensional first-order IMC controller.
+ * @brief Private state for ctrl_imc.
  */
 
 #pragma once

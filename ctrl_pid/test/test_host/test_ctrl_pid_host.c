@@ -183,7 +183,7 @@ static void test_safety_and_rate_limiter(void)
         .sample_period_s = 0.01f,
         .out_min = -100.0f,
         .out_max = 100.0f,
-        .max_rate_per_s = 500.0f, /* max delta = 5.0 per step */
+        .max_rate_per_s = 500.0f, /* Max delta: 5.0 per step. */
         .safe_output = -1.0f,
         .memory_buffer = mem_buf
     };

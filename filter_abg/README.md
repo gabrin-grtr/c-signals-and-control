@@ -10,12 +10,12 @@ For each channel at sampling period $\Delta t$ (`sample_period_s`), the filter p
 
 $$
 \begin{aligned}
-x_{\text{pred}} &= x[k-1] + \Delta t \, v[k-1] + \frac{1}{2}\Delta t^2 \, a[k-1] \\
-v_{\text{pred}} &= v[k-1] + \Delta t \, a[k-1] \\
+x_{\text{pred}} &= x[k-1] + \Delta t v[k-1] + \frac{1}{2}\Delta t^2 a[k-1] \\
+v_{\text{pred}} &= v[k-1] + \Delta t a[k-1] \\
 r[k] &= z[k] - x_{\text{pred}} \\
-x[k] &= x_{\text{pred}} + \alpha \, r[k] \\
-v[k] &= v_{\text{pred}} + \frac{\beta}{\Delta t} \, r[k] \\
-a[k] &= a[k-1] + \frac{2\gamma}{\Delta t^2} \, r[k]
+x[k] &= x_{\text{pred}} + \alpha r[k] \\
+v[k] &= v_{\text{pred}} + \frac{\beta}{\Delta t} r[k] \\
+a[k] &= a[k-1] + \frac{2\gamma}{\Delta t^2} r[k]
 \end{aligned}
 $$
 

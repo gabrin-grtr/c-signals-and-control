@@ -9,13 +9,13 @@ Use `filter_lpf` when you want to specify a physical $-3\text{ dB}$ cutoff frequ
 Each channel applies a discrete first-order IIR recurrence:
 
 $$
-y[k] = \alpha \, u[k] + (1 - \alpha) \, y[k-1]
+y[k] = \alpha u[k] + (1 - \alpha) y[k-1]
 $$
 
 When initialized in cutoff mode (`FILTER_LPF_INIT_CUTOFF`), $\alpha$ is derived from the continuous transfer function $H(s) = \frac{\omega_c}{s + \omega_c}$ via Backward-Euler discretization:
 
 $$
-\alpha = \frac{2 \pi f_c \, \Delta t}{1 + 2 \pi f_c \, \Delta t}
+\alpha = \frac{2 \pi f_c \Delta t}{1 + 2 \pi f_c \Delta t}
 $$
 
 ## Initialization Modes & Runtime Behavior

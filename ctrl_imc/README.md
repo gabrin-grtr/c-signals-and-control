@@ -17,15 +17,15 @@ Discretizing the resulting controller $C(s) = \frac{\tau_p s + 1}{K_p \tau_c s}$
 $$
 \begin{aligned}
 e[k] &= r[k] - y[k] \\
-u_{\text{raw}}[k] &= u[k-1] + k_1 \, e[k] + k_2 \, e[k-1] \\
-u[k] &= \operatorname{rateLimit}\Big(\operatorname{clamp}(u_{\text{raw}}[k],\, u_{\min},\, u_{\max})\Big)
+u_{\text{raw}}[k] &= u[k-1] + k_1 e[k] + k_2 e[k-1] \\
+u[k] &= \operatorname{rateLimit}\Big(\operatorname{clamp}(u_{\text{raw}}[k],  u_{\min},  u_{\max})\Big)
 \end{aligned}
 $$
 
 where:
 
 $$
-k_1 = \frac{\Delta t}{2 \, \tau_c \, K_p} + \frac{\tau_p}{\tau_c \, K_p}, \qquad k_2 = \frac{\Delta t}{2 \, \tau_c \, K_p} - \frac{\tau_p}{\tau_c \, K_p}
+k_1 = \frac{\Delta t}{2 \tau_c K_p} + \frac{\tau_p}{\tau_c K_p}, \qquad k_2 = \frac{\Delta t}{2 \tau_c K_p} - \frac{\tau_p}{\tau_c K_p}
 $$
 
 ## Runtime Behavior, Safety & Scope

@@ -9,7 +9,7 @@ Use `filter_ema` when you want to smooth telemetry or ADC readings by specifying
 Each channel maintains an exponential moving average $S[k]$:
 
 $$
-S[k] = \alpha \, Y[k] + (1 - \alpha) \, S[k-1]
+S[k] = \alpha Y[k] + (1 - \alpha) S[k-1]
 $$
 
 When initialized in window mode (`FILTER_EMA_INIT_WINDOW`), $\alpha$ is derived from the standard $N$-sample center-of-mass equivalence:

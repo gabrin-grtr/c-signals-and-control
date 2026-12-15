@@ -9,20 +9,20 @@ Use `att_madgwick` on drones, robots, or handheld devices equipped with a 6-DOF 
 At each sampling period $\Delta t$ (`sample_period_s`), the estimator updates the unit quaternion $\mathbf{q} = [q_0, q_1, q_2, q_3]^\top = [w, x, y, z]^\top$ by fusing gyroscope integration with a gradient-descent correction step weighted by $\beta$:
 
 $$
-\dot{\mathbf{q}} = \frac{1}{2} \, \mathbf{q} \otimes \begin{bmatrix} 0 \\ \omega_x \\ \omega_y \\ \omega_z \end{bmatrix} - \beta \, \frac{\nabla f(\mathbf{q}, \hat{\mathbf{a}}, \hat{\mathbf{m}})}{\|\nabla f(\mathbf{q}, \hat{\mathbf{a}}, \hat{\mathbf{m}})\|}
+\dot{\mathbf{q}} = \frac{1}{2} \mathbf{q} \otimes \begin{bmatrix} 0 \\ \omega_x \\ \omega_y \\ \omega_z \end{bmatrix} - \beta \frac{\nabla f(\mathbf{q}, \hat{\mathbf{a}}, \hat{\mathbf{m}})}{\|\nabla f(\mathbf{q}, \hat{\mathbf{a}}, \hat{\mathbf{m}})\|}
 $$
 
 $$
-\mathbf{q}[k] = \text{normalize}\Big(\mathbf{q}[k-1] + \dot{\mathbf{q}} \, \Delta t\Big)
+\mathbf{q}[k] = \text{normalize}\Big(\mathbf{q}[k-1] + \dot{\mathbf{q}} \Delta t\Big)
 $$
 
 Euler angles are extracted using the intrinsic ZYX aerospace convention:
 
 $$
 \begin{aligned}
-\text{roll} &= \operatorname{atan2}\big(2(q_0 q_1 + q_2 q_3),\, 1 - 2(q_1^2 + q_2^2)\big) \\
-\text{pitch} &= \arcsin\big(\text{clamp}(2(q_0 q_2 - q_3 q_1),\, -1,\, 1)\big) \\
-\text{yaw} &= \operatorname{atan2}\big(2(q_0 q_3 + q_1 q_2),\, 1 - 2(q_2^2 + q_3^2)\big)
+\text{roll} &= \operatorname{atan2}\big(2(q_0 q_1 + q_2 q_3),  1 - 2(q_1^2 + q_2^2)\big) \\
+\text{pitch} &= \arcsin\big(\text{clamp}(2(q_0 q_2 - q_3 q_1),  -1,  1)\big) \\
+\text{yaw} &= \operatorname{atan2}\big(2(q_0 q_3 + q_1 q_2),  1 - 2(q_2^2 + q_3^2)\big)
 \end{aligned}
 $$
 

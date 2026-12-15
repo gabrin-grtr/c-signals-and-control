@@ -111,18 +111,18 @@ static void test_multidimensional_3d_control(void)
     csc_real_t u[3] = { 0 };
 
     assert(ctrl_pid_process(pid, sp, meas, NULL, NULL, u) == CSC_OK);
-    assert(fabsf(u[0] - 20.0f) < 0.05f);
-    assert(fabsf(u[1] - 40.0f) < 0.05f);
-    assert(fabsf(u[2] - 60.0f) < 0.05f);
+    assert((float)CSC_FABS(u[0] - 20.0f) < 0.05f);
+    assert((float)CSC_FABS(u[1] - 40.0f) < 0.05f);
+    assert((float)CSC_FABS(u[2] - 60.0f) < 0.05f);
 
     assert(ctrl_pid_process(pid, sp, meas, NULL, NULL, u) == CSC_OK);
-    assert(fabsf(u[0] - 20.1f) < 0.05f);
-    assert(fabsf(u[1] - 40.2f) < 0.05f);
-    assert(fabsf(u[2] - 60.3f) < 0.05f);
+    assert((float)CSC_FABS(u[0] - 20.1f) < 0.05f);
+    assert((float)CSC_FABS(u[1] - 40.2f) < 0.05f);
+    assert((float)CSC_FABS(u[2] - 60.3f) < 0.05f);
 
     csc_real_t last_u2 = 0.0f;
     assert(ctrl_pid_get_last_output(pid, 2, &last_u2) == CSC_OK);
-    assert(fabsf(last_u2 - u[2]) < 1e-6f);
+    assert((float)CSC_FABS(last_u2 - u[2]) < 1e-6f);
 
     assert(ctrl_pid_deinit(pid) == CSC_OK);
     printf("[PASS] test_multidimensional_3d_control\n");
@@ -158,13 +158,13 @@ static void test_multidimensional_distinct_parameters(void)
     csc_real_t u[3] = { 0 };
 
     assert(ctrl_pid_process(pid, sp, meas, NULL, NULL, u) == CSC_OK);
-    assert(fabsf(u[0] - 10.0f) < 1e-4f);
-    assert(fabsf(u[1] - 50.0f) < 1e-4f);
-    assert(fabsf(u[2] - 100.0f) < 1e-4f);
+    assert((float)CSC_FABS(u[0] - 10.0f) < 1e-4f);
+    assert((float)CSC_FABS(u[1] - 50.0f) < 1e-4f);
+    assert((float)CSC_FABS(u[2] - 100.0f) < 1e-4f);
 
     assert(ctrl_pid_set_gains_channel(pid, 0, 2.0f, 0.0f, 0.0f) == CSC_OK);
-    assert(fabsf(pid->kp[0] - 2.0f) < 1e-6f);
-    assert(fabsf(pid->kp[1] - 5.0f) < 1e-6f);
+    assert((float)CSC_FABS(pid->kp[0] - 2.0f) < 1e-6f);
+    assert((float)CSC_FABS(pid->kp[1] - 5.0f) < 1e-6f);
 
     assert(ctrl_pid_deinit(pid) == CSC_OK);
     printf("[PASS] test_multidimensional_distinct_parameters\n");
@@ -192,24 +192,24 @@ static void test_safety_and_rate_limiter(void)
 
     csc_real_t u = 0.0f;
     assert(ctrl_pid_process_scalar(pid, 1.0f, 0.0f, 0.0f, NULL, &u) == CSC_OK);
-    assert(fabsf(u - 10.0f) < 1e-4f);
+    assert((float)CSC_FABS(u - 10.0f) < 1e-4f);
 
     /* Slew-rate limit clamps delta to +5.0 per step. */
     assert(ctrl_pid_process_scalar(pid, 10.0f, 0.0f, 0.0f, NULL, &u) == CSC_OK);
-    assert(fabsf(u - 15.0f) < 1e-4f);
+    assert((float)CSC_FABS(u - 15.0f) < 1e-4f);
 
     csc_fault_flags_t flags = CSC_FAULT_NONE;
     assert(ctrl_pid_get_fault_flags(pid, &flags) == CSC_OK);
     assert((flags & CSC_FAULT_RATE_LIMITED) != 0u);
 
     assert(ctrl_pid_process_scalar(pid, 10.0f, NAN, 0.0f, NULL, &u) == CSC_ERR_NON_FINITE);
-    assert(fabsf(u - (-1.0f)) < 1e-6f);
+    assert((float)CSC_FABS(u - (-1.0f)) < 1e-6f);
     assert(ctrl_pid_get_fault_flags(pid, &flags) == CSC_OK);
     assert((flags & CSC_FAULT_NON_FINITE_INPUT) != 0u);
 
     assert(ctrl_pid_enter_safe_state(pid) == CSC_OK);
     assert(ctrl_pid_process_scalar(pid, 5.0f, 0.0f, 0.0f, NULL, &u) == CSC_ERR_FAULT_ACTIVE);
-    assert(fabsf(u - (-1.0f)) < 1e-6f);
+    assert((float)CSC_FABS(u - (-1.0f)) < 1e-6f);
 
     assert(ctrl_pid_clear_safe_state(pid) == CSC_OK);
     assert(ctrl_pid_clear_fault_flags(pid) == CSC_OK);
@@ -238,7 +238,7 @@ static void test_optional_dynamic_create(void)
     assert(ctrl_pid_create(&config, &pid) == CSC_OK);
     csc_real_t u = 0.0f;
     assert(ctrl_pid_process_scalar(pid, 3.0f, 1.0f, 0.0f, NULL, &u) == CSC_OK);
-    assert(fabsf(u - 2.0f) < 1e-5f);
+    assert((float)CSC_FABS(u - 2.0f) < 1e-5f);
     assert(ctrl_pid_destroy(pid) == CSC_OK);
     printf("[PASS] test_optional_dynamic_create\n");
 }
@@ -255,7 +255,7 @@ static void test_minimal_default_config(void)
 
     csc_real_t u = 0.0f;
     assert(ctrl_pid_process_scalar(pid, 1000.0f, 0.0f, 0.0f, NULL, &u) == CSC_OK);
-    assert(fabsf(u - 2000.0f) < 1e-3f);
+    assert((float)CSC_FABS(u - 2000.0f) < 1e-3f);
 
     bool sat = true;
     assert(ctrl_pid_is_saturated(pid, 0, &sat) == CSC_OK);

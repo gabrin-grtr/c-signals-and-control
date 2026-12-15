@@ -9,9 +9,12 @@
 
 struct filter_lpf_t {
     size_t dim;
-    float *alpha;
-    float *prev_output;
-    float *internal_buffer;
+    csc_real_t *alpha;
+    csc_real_t *prev_output;
+    csc_real_t *internal_buffer;
+    csc_fault_flags_t fault_flags;
     bool is_initialized;
+    bool owns_struct;
 };
 
+CSC_STATIC_ASSERT(sizeof(filter_lpf_storage_t) >= sizeof(struct filter_lpf_t), filter_lpf_storage_size);

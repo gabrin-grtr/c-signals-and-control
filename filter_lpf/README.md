@@ -6,14 +6,16 @@ Attenuates high-frequency noise in numeric signals using a discrete first-order 
 
 * Supports configuration by cutoff frequency in hertz or direct smoothing factor.
 * Processes single or multiple channels in parallel with independent per-channel frequencies.
-* Allows preloading the internal state to avoid startup transients.
+* Allows setting the initial state to avoid startup transients and rejects non-finite inputs.
 
 ## Specifications
 
 * Header: `include/filter_lpf.h`
 * Standard: C99
-* Data type: `float` (`FILTER_LPF_BUFFER_SIZE(dim)` elements)
+* Data type: `csc_real_t` (`FILTER_LPF_BUFFER_SIZE(dim)` elements)
 * Units & ranges: `alpha` in `(0.0, 1.0]`, `cutoff_freq_hz` (`[Hz]`, `-3 dB`), `sample_period_s` (`[s]`, `> 0`)
+* Mandatory fields: `dim` (`> 0`), `memory_buffer` (for `filter_lpf_init`), plus `alpha` (direct mode) or `cutoff_freq_hz` and `sample_period_s` (cutoff mode)
+* Defaults when zero-initialized: `mode = FILTER_LPF_INIT_DIRECT`
 
 ## Quick Start
 
@@ -22,34 +24,37 @@ Attenuates high-frequency noise in numeric signals using a discrete first-order 
 ```c
 #include "filter_lpf.h"
 
-filter_lpf_config_t cfg = {
-    .dim = 1,
-    .mode = FILTER_LPF_INIT_CUTOFF,
-    .cutoff_freq_hz = 10.0f,
-    .sample_period_s = 0.01f,
-};
-filter_lpf_handle_t lpf = NULL;
-filter_lpf_init(&cfg, &lpf);
+static filter_lpf_storage_t lpf_storage;
+static csc_real_t lpf_buffer[FILTER_LPF_BUFFER_SIZE(1)];
 
-float y = 0.0f;
+filter_lpf_config_t cfg = FILTER_LPF_CONFIG_CUTOFF(1, 10.0f, 0.01f, lpf_buffer);
+filter_lpf_handle_t lpf = NULL;
+filter_lpf_init(&lpf_storage, &cfg, &lpf);
+
+csc_real_t y = 0.0f;
 filter_lpf_process_scalar(lpf, 3.14f, &y);
 ```
 
 ### Multi-Channel Example
 
 ```c
-const float fc[3] = { 5.0f, 10.0f, 15.0f };
+static filter_lpf_storage_t lpf_3d_storage;
+static csc_real_t lpf_3d_buffer[FILTER_LPF_BUFFER_SIZE(3)];
+
+const csc_real_t fc[3] = { 5.0f, 10.0f, 15.0f };
 filter_lpf_config_t cfg_3d = {
     .dim = 3,
     .mode = FILTER_LPF_INIT_CUTOFF,
     .cutoff_freq_hz_array = fc,
     .sample_period_s = 0.01f,
+    .memory_buffer = lpf_3d_buffer,
 };
-filter_lpf_handle_t lpf_3d = NULL;
-filter_lpf_init(&cfg_3d, &lpf_3d);
 
-const float in[3] = { 1.0f, 2.0f, 3.0f };
-float out[3] = {0};
+filter_lpf_handle_t lpf_3d = NULL;
+filter_lpf_init(&lpf_3d_storage, &cfg_3d, &lpf_3d);
+
+const csc_real_t in[3] = { 1.0f, 2.0f, 3.0f };
+csc_real_t out[3] = {0};
 filter_lpf_process(lpf_3d, in, out);
 ```
 
@@ -65,4 +70,4 @@ ctest --test-dir build --output-on-failure
 
 ### Integration in Specific Environments
 
-* **ESP-IDF:** Add the module path to `EXTRA_COMPONENT_DIRS` or place it inside your project's `components/` directory.
+* **ESP-IDF:** Add the repository path to `EXTRA_COMPONENT_DIRS` or place `core` and `filter_lpf` in your `components/` directory.

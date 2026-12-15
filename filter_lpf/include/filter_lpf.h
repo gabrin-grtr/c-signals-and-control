@@ -1,137 +1,113 @@
 /**
  * @file filter_lpf.h
- * @brief Production-ready, dimension-agnostic First-Order Low-Pass Filter (LPF).
- * @defgroup dsp_filter_lpf First-Order Low-Pass Filter
- * @{
+ * @brief N-dimensional discrete first-order low-pass filter.
  *
- * Implements an N-dimensional discrete first-order IIR low-pass filter:
- *   y[k][i] = alpha[i] * u[k][i] + (1 - alpha[i]) * y[k-1][i]
- *
- * Both states AND parameters (alpha / cutoff frequency) are fully multidimensional,
- * allowing each channel to have distinct cutoff dynamics.
- *
- * ESP-IDF standard opaque handle architecture.
+ * Difference equation per channel:
+ *   y[k] = alpha * u[k] + (1 - alpha) * y[k-1]
  */
 
 #pragma once
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "csc_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define FILTER_LPF_BUFFER_SIZE(dim) ((dim) * 2)
+/* Number of csc_real_t elements required in config->memory_buffer. */
+#define FILTER_LPF_BUFFER_SIZE(dim) ((dim) * 2u)
+#define FILTER_LPF_STORAGE_BYTES    64u
 
-/**
- * @brief Status return codes for filter_lpf.
- */
-typedef enum {
-    FILTER_LPF_OK = 0,
-    FILTER_LPF_ERR_INVALID_ARG = -1,
-    FILTER_LPF_ERR_INVALID_STATE = -2,
-    FILTER_LPF_ERR_NO_MEM = -3
-} filter_lpf_status_t;
+#define FILTER_LPF_CONFIG_DEFAULT(dim_val, alpha_val, buf_ptr) \
+    {                                                          \
+        .dim = (dim_val),                                      \
+        .mode = FILTER_LPF_INIT_DIRECT,                        \
+        .alpha = (alpha_val),                                  \
+        .memory_buffer = (buf_ptr)                             \
+    }
 
-/**
- * @brief Initialization mode for the low-pass filter.
- */
+#define FILTER_LPF_CONFIG_CUTOFF(dim_val, fc_hz, dt_s, buf_ptr) \
+    {                                                             \
+        .dim = (dim_val),                                         \
+        .mode = FILTER_LPF_INIT_CUTOFF,                           \
+        .cutoff_freq_hz = (fc_hz),                                \
+        .sample_period_s = (dt_s),                                \
+        .memory_buffer = (buf_ptr)                                \
+    }
+
+/* Backward-compatibility aliases for v0.1 callers. */
+typedef csc_status_t filter_lpf_status_t;
+#define FILTER_LPF_OK                CSC_OK
+#define FILTER_LPF_ERR_INVALID_ARG   CSC_ERR_INVALID_ARG
+#define FILTER_LPF_ERR_INVALID_STATE CSC_ERR_INVALID_STATE
+#define FILTER_LPF_ERR_NO_MEM        CSC_ERR_NO_MEM
+
+/* Caller-owned opaque storage for static instantiation. */
+typedef struct {
+    union {
+        void *align_ptr;
+        csc_real_t align_real;
+        uint64_t align_u64;
+    } _align;
+    uint8_t bytes[FILTER_LPF_STORAGE_BYTES];
+} filter_lpf_storage_t;
+
 typedef enum {
-    FILTER_LPF_INIT_DIRECT = 0,   /**< Explicit smoothing factor alpha */
-    FILTER_LPF_INIT_CUTOFF        /**< Cutoff frequency [Hz] and sample period [s] */
+    FILTER_LPF_INIT_DIRECT = 0,
+    FILTER_LPF_INIT_CUTOFF
 } filter_lpf_init_mode_t;
 
-/**
- * @brief Configuration structure for N-dimensional low-pass filter.
- */
 typedef struct {
-    size_t dim;                           /**< Dimension count */
-    filter_lpf_init_mode_t mode;          /**< Configuration mode */
+    size_t dim;                              /**< Channel count (> 0) */
+    filter_lpf_init_mode_t mode;             /**< Initialization mode (default: DIRECT) */
 
-    /* Mode: FILTER_LPF_INIT_DIRECT */
-    const float *alpha_array;             /**< Per-channel alpha in (0.0, 1.0] (array of size 'dim'). If NULL, uses scalar 'alpha' */
-    float alpha;                          /**< Uniform scalar alpha fallback */
+    /* Direct mode parameters */
+    const csc_real_t *alpha_array;           /**< Per-channel alpha in (0, 1] (size dim, may be NULL) */
+    csc_real_t alpha;                        /**< Scalar alpha in (0, 1] */
 
-    /* Mode: FILTER_LPF_INIT_CUTOFF */
-    const float *cutoff_freq_hz_array;    /**< Per-channel -3dB cutoff frequency [Hz] (size 'dim'). If NULL, uses scalar 'cutoff_freq_hz' */
-    float cutoff_freq_hz;                 /**< Uniform scalar cutoff frequency fallback */
-    float sample_period_s;                /**< Sampling period [s], must be > 0.0 */
+    /* Cutoff mode parameters */
+    const csc_real_t *cutoff_freq_hz_array;  /**< Per-channel -3 dB cutoff [Hz] (size dim, may be NULL) */
+    csc_real_t cutoff_freq_hz;               /**< Scalar -3 dB cutoff [Hz] (> 0) */
+    csc_real_t sample_period_s;              /**< Sampling period [s] (> 0) */
 
-    float *memory_buffer;                 /**< Optional caller-allocated array of size FILTER_LPF_BUFFER_SIZE(dim). If NULL, allocated internally */
+    /* Caller-allocated array of FILTER_LPF_BUFFER_SIZE(dim) elements.
+     * Required for filter_lpf_init(); may be NULL in filter_lpf_create(). */
+    csc_real_t *memory_buffer;
 } filter_lpf_config_t;
 
-/**
- * @brief Opaque handle representing an initialized filter_lpf instance.
- */
 typedef struct filter_lpf_t *filter_lpf_handle_t;
 
-/**
- * @brief Initialize the N-D low-pass filter instance.
- *
- * @param[in]  config Pointer to configuration parameters.
- * @param[out] ret_filter Pointer to store returned filter handle.
- * @return filter_lpf_status_t FILTER_LPF_OK on success, or error code.
- */
-filter_lpf_status_t filter_lpf_init(const filter_lpf_config_t *config, filter_lpf_handle_t *ret_filter);
+csc_status_t filter_lpf_init(filter_lpf_storage_t *storage,
+                             const filter_lpf_config_t *config,
+                             filter_lpf_handle_t *ret_filter);
+
+csc_status_t filter_lpf_deinit(filter_lpf_handle_t filter);
+
+#if CSC_ENABLE_DYNAMIC_ALLOC
+csc_status_t filter_lpf_create(const filter_lpf_config_t *config, filter_lpf_handle_t *ret_filter);
+csc_status_t filter_lpf_destroy(filter_lpf_handle_t filter);
+#endif
+
+csc_status_t filter_lpf_reset(filter_lpf_handle_t filter);
+csc_status_t filter_lpf_set_state(filter_lpf_handle_t filter, const csc_real_t *initial_values);
+csc_status_t filter_lpf_get_output(filter_lpf_handle_t filter, csc_real_t *out_values);
+csc_status_t filter_lpf_get_fault_flags(filter_lpf_handle_t filter, csc_fault_flags_t *out_flags);
+csc_status_t filter_lpf_clear_fault_flags(filter_lpf_handle_t filter);
 
 /**
- * @brief Deinitialize the filter and release resources.
+ * @brief Filter an N-dimensional input vector.
  *
- * @param[in] filter Filter handle.
- * @return filter_lpf_status_t FILTER_LPF_OK on success, or error code.
+ * @param[in]  filter       Filter handle.
+ * @param[in]  input        Input samples (size dim).
+ * @param[out] out_filtered Filtered outputs (size dim, may be NULL to update state only).
  */
-filter_lpf_status_t filter_lpf_deinit(filter_lpf_handle_t filter);
+csc_status_t filter_lpf_process(filter_lpf_handle_t filter, const csc_real_t *input, csc_real_t *out_filtered);
 
 /**
- * @brief Reset all filter states to zero.
- *
- * @param[in] filter Initialized filter handle.
- * @return filter_lpf_status_t FILTER_LPF_OK on success, or error code.
+ * @brief Single-channel variant of filter_lpf_process() (requires dim == 1).
  */
-filter_lpf_status_t filter_lpf_reset(filter_lpf_handle_t filter);
-
-/**
- * @brief Seed filter states with an initial vector condition.
- *
- * @param[in] filter Initialized filter handle.
- * @param[in] initial_values Array of initial values of length 'dim'.
- * @return filter_lpf_status_t FILTER_LPF_OK on success, or error code.
- */
-filter_lpf_status_t filter_lpf_set_state(filter_lpf_handle_t filter, const float *initial_values);
-
-/**
- * @brief Retrieve current filter output vector without processing a new sample.
- *
- * @param[in]  filter Initialized filter handle.
- * @param[out] out_values Array of size 'dim' to store output values.
- * @return filter_lpf_status_t FILTER_LPF_OK on success, or error code.
- */
-filter_lpf_status_t filter_lpf_get_output(filter_lpf_handle_t filter, float *out_values);
-
-/**
- * @brief Process an N-dimensional vector through the low-pass filter.
- *
- * @param[in]  filter Initialized filter handle.
- * @param[in]  input Array of size 'dim' with input samples.
- * @param[out] out_filtered Array of size 'dim' for filtered outputs (nullable).
- * @return filter_lpf_status_t FILTER_LPF_OK on success, or error code.
- */
-filter_lpf_status_t filter_lpf_process(filter_lpf_handle_t filter, const float *input, float *out_filtered);
-
-/**
- * @brief Convenience function to process a 1D scalar sample (dim must be 1).
- *
- * @param[in]  filter Initialized 1D filter handle.
- * @param[in]  input 1D input sample.
- * @param[out] out_filtered Pointer to store 1D filtered output.
- * @return filter_lpf_status_t FILTER_LPF_OK on success, or error code.
- */
-filter_lpf_status_t filter_lpf_process_scalar(filter_lpf_handle_t filter, float input, float *out_filtered);
+csc_status_t filter_lpf_process_scalar(filter_lpf_handle_t filter, csc_real_t input, csc_real_t *out_filtered);
 
 #ifdef __cplusplus
 }
 #endif
-
-/** @} */

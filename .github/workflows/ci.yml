@@ -2,17 +2,36 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "feat/*", "release/*"]
   pull_request:
+    branches: [main, master]
 
 jobs:
-  cmake-ctest:
+  host-static-sanitizers:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S . -B build
+      - name: Configure (Static + Strict Warnings + Sanitizers)
+        run: >
+          cmake -S . -B build-static
+          -DCSC_ENABLE_DYNAMIC_ALLOC=OFF
+          -DCSC_STRICT_WARNINGS=ON
+          -DCSC_ENABLE_SANITIZERS=ON
       - name: Build
-        run: cmake --build build
+        run: cmake --build build-static
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build-static --output-on-failure
+
+  host-hybrid-dynamic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (Dynamic + Strict Warnings)
+        run: >
+          cmake -S . -B build-dynamic
+          -DCSC_ENABLE_DYNAMIC_ALLOC=ON
+          -DCSC_STRICT_WARNINGS=ON
+      - name: Build
+        run: cmake --build build-dynamic
+      - name: Test
+        run: ctest --test-dir build-dynamic --output-on-failure

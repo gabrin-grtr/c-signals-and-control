@@ -12,7 +12,8 @@ Estimates filtered position, velocity, and acceleration from noisy position meas
 
 * Header: `include/filter_abg.h`
 * Standard: C99
-* Output: `filter_abg_output_t` and `filter_abg_output_scalar_t` structures
+* Data type: `float` (`FILTER_ABG_BUFFER_SIZE(dim)` elements)
+* Units & output: `sample_period_s` (`[s]`, `> 0`); outputs `position` (`[unit]`), `velocity` (`[unit/s]`), `acceleration` (`[unit/s^2]`) in `filter_abg_output_t` or `filter_abg_output_scalar_t`
 
 ## Quick Start
 

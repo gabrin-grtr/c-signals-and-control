@@ -13,8 +13,9 @@ Regulates one or more physical variables toward a target reference using proport
 
 * Header: `include/ctrl_pid.h`
 * Standard: C99
-* Sample period: `sample_period_s` (`> 0.0`)
-* Dependencies: `core/include`
+* Data type: `csc_real_t` (`float` by default, `double` if `CSC_USE_DOUBLE=ON`)
+* Buffer size: `CTRL_PID_BUFFER_SIZE(dim)` elements of `csc_real_t`
+* Units: `sample_period_s` (`[s]`, `> 0`), `kp` (`[u/y]`), `ki` (`[u/(y*s)]`), `kd` (`[u*s/y]`), `max_rate_per_s` (`[u/s]`)
 
 ## Quick Start
 

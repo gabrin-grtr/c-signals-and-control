@@ -16,6 +16,7 @@
 extern "C" {
 #endif
 
+/* Primary real scalar type: float (CSC_USE_DOUBLE=0) or double (CSC_USE_DOUBLE=1). */
 #if CSC_USE_DOUBLE
 typedef double csc_real_t;
 #define CSC_REAL_EPSILON DBL_EPSILON

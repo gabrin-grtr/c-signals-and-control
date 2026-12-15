@@ -12,7 +12,8 @@ Attenuates high-frequency noise in numeric signals using a discrete first-order 
 
 * Header: `include/filter_lpf.h`
 * Standard: C99
-* Units: cutoff frequency in Hz and sample period in s
+* Data type: `float` (`FILTER_LPF_BUFFER_SIZE(dim)` elements)
+* Units & ranges: `alpha` in `(0.0, 1.0]`, `cutoff_freq_hz` (`[Hz]`, `-3 dB`), `sample_period_s` (`[s]`, `> 0`)
 
 ## Quick Start
 

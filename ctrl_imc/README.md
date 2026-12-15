@@ -11,7 +11,9 @@ First-order Internal Model Control (IMC) controller.
 
 * Header: `include/ctrl_imc.h`
 * Standard: C99
-* Supported model: first-order without delay (`plant_gain`, `plant_time_constant_s`)
+* Data type: `float` (`CTRL_IMC_BUFFER_SIZE(dim)` elements)
+* Units: `sample_period_s` (`[s]`), `plant_gain` (`[y/u]`), `plant_time_constant_s` (`[s]`), `control_time_constant_s` (`[s]`)
+* Supported model: first-order without delay
 * Limitations: does not support higher-order models or arbitrary transfer functions
 
 ## Quick Start

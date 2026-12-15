@@ -12,8 +12,9 @@ Fuses inertial and magnetic measurements to estimate 3D orientation in quaternio
 
 * Header: `include/att_madgwick.h`
 * Standard: C99
-* Input units: gyroscope in rad/s, accelerometer in m/s² or g, magnetometer in uT
-* Output units: unit quaternions and Euler angles in rad or deg
+* Data type: `float`
+* Input units: gyroscope (`[rad/s]`), accelerometer (`[m/s^2]` or `[g]`), magnetometer (`[uT]`), `sample_period_s` (`[s]`, `> 0`), `beta` (dimensionless, `> 0`)
+* Output format: unit quaternion `[q0, q1, q2, q3]` (`[w, x, y, z]`) and Euler angles (`[rad]` or `[deg]`)
 
 ## Quick Start
 

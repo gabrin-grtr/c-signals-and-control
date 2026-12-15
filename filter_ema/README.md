@@ -12,7 +12,8 @@ Smooths measurement series by giving higher weight to recent samples.
 
 * Header: `include/filter_ema.h`
 * Standard: C99
-* Alpha range: `(0.0, 1.0]`
+* Data type: `float` (`FILTER_EMA_BUFFER_SIZE(dim)` elements)
+* Ranges & formula: `alpha` in `(0.0, 1.0]`; window mode `N >= 1` (`alpha = 2 / (N + 1)`)
 
 ## Quick Start
 

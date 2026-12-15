@@ -16,6 +16,8 @@ Regulates one or more physical variables toward a target reference using proport
 * Data type: `csc_real_t` (`float` by default, `double` if `CSC_USE_DOUBLE=ON`)
 * Buffer size: `CTRL_PID_BUFFER_SIZE(dim)` elements of `csc_real_t`
 * Units: `sample_period_s` (`[s]`, `> 0`), `kp` (`[u/y]`), `ki` (`[u/(y*s)]`), `kd` (`[u*s/y]`), `max_rate_per_s` (`[u/s]`)
+* Mandatory fields: `dim` (`> 0`), `sample_period_s` (`> 0`), `memory_buffer` (for `ctrl_pid_init`)
+* Defaults when zero-initialized: `kp = ki = kd = 0`, `out_min = out_max = 0` (unbounded), `max_rate_per_s <= 0` (disabled), `safe_output = 0`
 
 ## Quick Start
 

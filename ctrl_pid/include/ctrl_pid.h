@@ -25,6 +25,17 @@ extern "C" {
 #define CTRL_PID_BUFFER_SIZE(dim) ((dim) * 8u)
 #define CTRL_PID_STORAGE_BYTES    128u
 
+/* Minimal quick-start initializer; leaves output saturation and rate limiting disabled. */
+#define CTRL_PID_CONFIG_DEFAULT(dim_val, dt_s, kp_val, ki_val, kd_val, buf_ptr) \
+    {                                                                           \
+        .dim = (dim_val),                                                       \
+        .sample_period_s = (dt_s),                                              \
+        .kp = (kp_val),                                                         \
+        .ki = (ki_val),                                                         \
+        .kd = (kd_val),                                                         \
+        .memory_buffer = (buf_ptr)                                              \
+    }
+
 /* Backward-compatibility aliases for v0.1 callers. */
 typedef csc_status_t ctrl_pid_status_t;
 #define CTRL_PID_OK                CSC_OK
@@ -54,11 +65,12 @@ typedef struct {
     csc_real_t ki;                   /**< Scalar integral gain [1/s] */
     csc_real_t kd;                   /**< Scalar derivative gain [s] */
 
-    /* Output limits (optional; NULL uses the corresponding scalar value) */
+    /* Output limits (optional; NULL uses scalar values).
+     * When both out_min and out_max are 0, saturation is disabled [-CSC_REAL_MAX, +CSC_REAL_MAX]. */
     const csc_real_t *out_min_array; /**< Lower limits (size dim, may be NULL) */
     const csc_real_t *out_max_array; /**< Upper limits (size dim, may be NULL) */
     csc_real_t out_min;              /**< Scalar lower limit */
-    csc_real_t out_max;              /**< Scalar upper limit (must be > out_min) */
+    csc_real_t out_max;              /**< Scalar upper limit (> out_min, or both 0 for unbounded) */
 
     csc_real_t max_rate_per_s;       /**< Slew-rate limit [units/s]; <= 0 disables */
     csc_real_t safe_output;          /**< Output emitted in safe state or on non-finite input */

@@ -244,6 +244,27 @@ static void test_optional_dynamic_create(void)
 }
 #endif
 
+static void test_minimal_default_config(void)
+{
+    ctrl_pid_storage_t storage;
+    ctrl_pid_handle_t pid = NULL;
+    csc_real_t mem_buf[CTRL_PID_BUFFER_SIZE(1)];
+    ctrl_pid_config_t config = CTRL_PID_CONFIG_DEFAULT(1, 0.01f, 2.0f, 0.0f, 0.0f, mem_buf);
+
+    assert(ctrl_pid_init(&storage, &config, &pid) == CSC_OK);
+
+    csc_real_t u = 0.0f;
+    assert(ctrl_pid_process_scalar(pid, 1000.0f, 0.0f, 0.0f, NULL, &u) == CSC_OK);
+    assert(fabsf(u - 2000.0f) < 1e-3f);
+
+    bool sat = true;
+    assert(ctrl_pid_is_saturated(pid, 0, &sat) == CSC_OK);
+    assert(sat == false);
+
+    assert(ctrl_pid_deinit(pid) == CSC_OK);
+    printf("[PASS] test_minimal_default_config\n");
+}
+
 int main(void)
 {
     printf("--- Running Host Tests for N-D ctrl_pid ---\n");
@@ -252,6 +273,7 @@ int main(void)
     test_multidimensional_3d_control();
     test_multidimensional_distinct_parameters();
     test_safety_and_rate_limiter();
+    test_minimal_default_config();
 #if CSC_ENABLE_DYNAMIC_ALLOC
     test_optional_dynamic_create();
 #endif

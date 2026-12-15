@@ -38,12 +38,19 @@ static csc_status_t ctrl_pid_setup_instance(struct ctrl_pid_t *dev,
     dev->out_min          = &buf[6u * config->dim];
     dev->out_max          = &buf[7u * config->dim];
 
+    const bool scalar_unbounded = (config->out_min_array == NULL &&
+                                   config->out_max_array == NULL &&
+                                   config->out_min == (csc_real_t)0.0 &&
+                                   config->out_max == (csc_real_t)0.0);
+
     for (size_t i = 0; i < config->dim; ++i) {
         const csc_real_t kp = (config->kp_array != NULL) ? config->kp_array[i] : config->kp;
         const csc_real_t ki = (config->ki_array != NULL) ? config->ki_array[i] : config->ki;
         const csc_real_t kd = (config->kd_array != NULL) ? config->kd_array[i] : config->kd;
-        const csc_real_t o_min = (config->out_min_array != NULL) ? config->out_min_array[i] : config->out_min;
-        const csc_real_t o_max = (config->out_max_array != NULL) ? config->out_max_array[i] : config->out_max;
+        const csc_real_t o_min = scalar_unbounded ? -CSC_REAL_MAX
+                                 : ((config->out_min_array != NULL) ? config->out_min_array[i] : config->out_min);
+        const csc_real_t o_max = scalar_unbounded ? CSC_REAL_MAX
+                                 : ((config->out_max_array != NULL) ? config->out_max_array[i] : config->out_max);
 
         if (!CSC_ISFINITE(kp) || !CSC_ISFINITE(ki) || !CSC_ISFINITE(kd) ||
             !CSC_ISFINITE(o_min) || !CSC_ISFINITE(o_max) || (o_max <= o_min)) {

@@ -1,176 +1,155 @@
 /**
  * @file ctrl_pid.h
- * @brief Production-ready, dimension-agnostic Proportional-Integral-Derivative (PID) Controller.
- * @defgroup ctrl_pid PID Controller
- * @{
+ * @brief N-dimensional parallel PID controller.
  *
- * Implements a robust N-dimensional PID controller with:
- *   - Anti-windup clamping (prevents integral accumulation during actuator saturation)
- *   - Derivative kick avoidance (computes derivative on process measurement, not error)
- *   - Optional direct velocity/derivative ingestion from state observers
- *   - Feedforward control signal injection
- *   - Strict output saturation boundaries [out_min, out_max]
- *   - ESP-IDF standard opaque handle architecture.
+ * Control law per channel:
+ *   u = kp * (r - y) + ki * integral(r - y) - kd * dy/dt + ff
+ *
+ * Features:
+ *   - Derivative on measurement (avoids derivative kick on setpoint steps)
+ *   - Conditional integration anti-windup during output saturation
+ *   - Optional external derivative input and feedforward term
+ *   - Output clamping [out_min, out_max] and optional slew-rate limiting
+ *   - Non-finite input protection and explicit safe-state output
  */
 
 #pragma once
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "csc_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define CTRL_PID_BUFFER_SIZE(dim) ((dim) * 8)
+/* Number of csc_real_t elements required in config->memory_buffer. */
+#define CTRL_PID_BUFFER_SIZE(dim) ((dim) * 8u)
+#define CTRL_PID_STORAGE_BYTES    128u
 
-/**
- * @brief Status return codes for ctrl_pid.
- */
-typedef enum {
-    CTRL_PID_OK = 0,
-    CTRL_PID_ERR_INVALID_ARG = -1,
-    CTRL_PID_ERR_INVALID_STATE = -2,
-    CTRL_PID_ERR_NO_MEM = -3
-} ctrl_pid_status_t;
+/* Minimal quick-start initializer; leaves output saturation and rate limiting disabled. */
+#define CTRL_PID_CONFIG_DEFAULT(dim_val, dt_s, kp_val, ki_val, kd_val, buf_ptr) \
+    {                                                                           \
+        .dim = (dim_val),                                                       \
+        .sample_period_s = (dt_s),                                              \
+        .kp = (kp_val),                                                         \
+        .ki = (ki_val),                                                         \
+        .kd = (kd_val),                                                         \
+        .memory_buffer = (buf_ptr)                                              \
+    }
 
-/**
- * @brief Configuration structure for N-dimensional PID controller.
- */
+/* Backward-compatibility aliases for v0.1 callers. */
+typedef csc_status_t ctrl_pid_status_t;
+#define CTRL_PID_OK                CSC_OK
+#define CTRL_PID_ERR_INVALID_ARG   CSC_ERR_INVALID_ARG
+#define CTRL_PID_ERR_INVALID_STATE CSC_ERR_INVALID_STATE
+#define CTRL_PID_ERR_NO_MEM        CSC_ERR_NO_MEM
+
+/* Caller-owned opaque storage for static instantiation. */
 typedef struct {
-    size_t dim;                   /**< Dimension count */
-    float sample_period_s;        /**< Loop sampling period [s], must be > 0.0 */
+    union {
+        void *align_ptr;
+        csc_real_t align_real;
+        uint64_t align_u64;
+    } _align;
+    uint8_t bytes[CTRL_PID_STORAGE_BYTES];
+} ctrl_pid_storage_t;
 
-    /* Per-channel gains (array of size 'dim', or NULL to fallback to scalar) */
-    const float *kp_array;        /**< Per-channel proportional gain (nullable) */
-    const float *ki_array;        /**< Per-channel integral gain [1/s] (nullable) */
-    const float *kd_array;        /**< Per-channel derivative gain [s] (nullable) */
-    float kp;                     /**< Uniform proportional gain fallback */
-    float ki;                     /**< Uniform integral gain fallback */
-    float kd;                     /**< Uniform derivative gain fallback */
+typedef struct {
+    size_t dim;                      /**< Channel count (> 0) */
+    csc_real_t sample_period_s;      /**< Sampling period in seconds (> 0) */
 
-    /* Per-channel output saturation limits (array of size 'dim', or NULL to fallback) */
-    const float *out_min_array;   /**< Per-channel minimum output saturation limit (nullable) */
-    const float *out_max_array;   /**< Per-channel maximum output saturation limit (nullable) */
-    float out_min;                /**< Uniform minimum output saturation limit fallback */
-    float out_max;                /**< Uniform maximum output saturation limit fallback */
+    /* Per-channel gains (optional; NULL uses the corresponding scalar value) */
+    const csc_real_t *kp_array;      /**< Proportional gains (size dim, may be NULL) */
+    const csc_real_t *ki_array;      /**< Integral gains [1/s] (size dim, may be NULL) */
+    const csc_real_t *kd_array;      /**< Derivative gains [s] (size dim, may be NULL) */
+    csc_real_t kp;                   /**< Scalar proportional gain */
+    csc_real_t ki;                   /**< Scalar integral gain [1/s] */
+    csc_real_t kd;                   /**< Scalar derivative gain [s] */
 
-    float *memory_buffer;         /**< Optional caller-allocated array of size CTRL_PID_BUFFER_SIZE(dim). If NULL, allocated dynamically. */
+    /* Output limits (optional; NULL uses scalar values).
+     * When both out_min and out_max are 0, saturation is disabled [-CSC_REAL_MAX, +CSC_REAL_MAX]. */
+    const csc_real_t *out_min_array; /**< Lower limits (size dim, may be NULL) */
+    const csc_real_t *out_max_array; /**< Upper limits (size dim, may be NULL) */
+    csc_real_t out_min;              /**< Scalar lower limit */
+    csc_real_t out_max;              /**< Scalar upper limit (> out_min, or both 0 for unbounded) */
+
+    csc_real_t max_rate_per_s;       /**< Slew-rate limit [units/s]; <= 0 disables */
+    csc_real_t safe_output;          /**< Output emitted in safe state or on non-finite input */
+
+    /* Caller-allocated array of CTRL_PID_BUFFER_SIZE(dim) elements.
+     * Required for ctrl_pid_init(); may be NULL in ctrl_pid_create(). */
+    csc_real_t *memory_buffer;
 } ctrl_pid_config_t;
 
-/**
- * @brief Opaque handle representing an N-dimensional PID controller instance.
- */
 typedef struct ctrl_pid_t *ctrl_pid_handle_t;
 
 /**
- * @brief Initialize the N-D PID controller.
- *
- * @param[in]  config Pointer to configuration parameters.
- * @param[out] ret_pid Pointer to store returned controller handle.
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
+ * @brief Initialize a PID instance using caller-owned storage.
  */
-ctrl_pid_status_t ctrl_pid_init(const ctrl_pid_config_t *config, ctrl_pid_handle_t *ret_pid);
+csc_status_t ctrl_pid_init(ctrl_pid_storage_t *storage,
+                           const ctrl_pid_config_t *config,
+                           ctrl_pid_handle_t *ret_pid);
+
+csc_status_t ctrl_pid_deinit(ctrl_pid_handle_t pid);
+
+#if CSC_ENABLE_DYNAMIC_ALLOC
+/**
+ * @brief Allocate and initialize a PID instance on the heap.
+ */
+csc_status_t ctrl_pid_create(const ctrl_pid_config_t *config, ctrl_pid_handle_t *ret_pid);
+csc_status_t ctrl_pid_destroy(ctrl_pid_handle_t pid);
+#endif
 
 /**
- * @brief Deinitialize PID controller and release resources.
- *
- * @param[in] pid Initialized PID controller handle.
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
+ * @brief Zero integral accumulators, history, and fault flags.
  */
-ctrl_pid_status_t ctrl_pid_deinit(ctrl_pid_handle_t pid);
+csc_status_t ctrl_pid_reset(ctrl_pid_handle_t pid);
+
+csc_status_t ctrl_pid_set_gains(ctrl_pid_handle_t pid, csc_real_t kp, csc_real_t ki, csc_real_t kd);
+csc_status_t ctrl_pid_set_gains_channel(ctrl_pid_handle_t pid, size_t channel, csc_real_t kp, csc_real_t ki, csc_real_t kd);
+csc_status_t ctrl_pid_set_limits(ctrl_pid_handle_t pid, csc_real_t out_min, csc_real_t out_max);
+csc_status_t ctrl_pid_set_limits_channel(ctrl_pid_handle_t pid, size_t channel, csc_real_t out_min, csc_real_t out_max);
+csc_status_t ctrl_pid_set_rate_limit(ctrl_pid_handle_t pid, csc_real_t max_rate_per_s);
+csc_status_t ctrl_pid_set_safe_output(ctrl_pid_handle_t pid, csc_real_t safe_output);
 
 /**
- * @brief Reset PID integral accumulators and historical states to zero.
- *
- * @param[in] pid Initialized PID controller handle.
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
+ * @brief Latch safe state, zero integral terms, and emit safe_output until cleared.
  */
-ctrl_pid_status_t ctrl_pid_reset(ctrl_pid_handle_t pid);
+csc_status_t ctrl_pid_enter_safe_state(ctrl_pid_handle_t pid);
+csc_status_t ctrl_pid_clear_safe_state(ctrl_pid_handle_t pid);
+csc_status_t ctrl_pid_clear_fault_flags(ctrl_pid_handle_t pid);
+
+csc_status_t ctrl_pid_get_fault_flags(ctrl_pid_handle_t pid, csc_fault_flags_t *out_flags);
+csc_status_t ctrl_pid_get_last_output(ctrl_pid_handle_t pid, size_t channel, csc_real_t *out_value);
+csc_status_t ctrl_pid_get_integral(ctrl_pid_handle_t pid, size_t channel, csc_real_t *out_value);
+csc_status_t ctrl_pid_is_saturated(ctrl_pid_handle_t pid, size_t channel, bool *out_saturated);
 
 /**
- * @brief Update PID gains uniformly across all channels dynamically at runtime.
+ * @brief Compute N-dimensional PID control outputs for one sample.
  *
- * @param[in] pid Initialized PID controller handle.
- * @param[in] kp Proportional gain.
- * @param[in] ki Integral gain.
- * @param[in] kd Derivative gain.
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
+ * @param[in]  pid                  Controller handle.
+ * @param[in]  setpoints            Target references (size dim).
+ * @param[in]  measurements         Current process measurements (size dim).
+ * @param[in]  feedforwards         Optional feedforward terms (size dim, may be NULL).
+ * @param[in]  observer_derivatives Optional external dy/dt values (size dim, may be NULL).
+ * @param[out] out_control_signals  Computed control outputs (size dim).
  */
-ctrl_pid_status_t ctrl_pid_set_gains(ctrl_pid_handle_t pid, float kp, float ki, float kd);
+csc_status_t ctrl_pid_process(ctrl_pid_handle_t pid,
+                              const csc_real_t *setpoints,
+                              const csc_real_t *measurements,
+                              const csc_real_t *feedforwards,
+                              const csc_real_t *observer_derivatives,
+                              csc_real_t *out_control_signals);
 
 /**
- * @brief Update PID gains for a specific channel dynamically at runtime.
- *
- * @param[in] pid Initialized PID controller handle.
- * @param[in] channel Channel index [0 .. dim-1].
- * @param[in] kp Proportional gain.
- * @param[in] ki Integral gain.
- * @param[in] kd Derivative gain.
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
+ * @brief Single-channel variant of ctrl_pid_process() (requires dim == 1).
  */
-ctrl_pid_status_t ctrl_pid_set_gains_channel(ctrl_pid_handle_t pid, size_t channel, float kp, float ki, float kd);
-
-/**
- * @brief Update output saturation limits uniformly across all channels dynamically at runtime.
- *
- * @param[in] pid Initialized PID controller handle.
- * @param[in] out_min Lower saturation limit.
- * @param[in] out_max Upper saturation limit (must be > out_min).
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
- */
-ctrl_pid_status_t ctrl_pid_set_limits(ctrl_pid_handle_t pid, float out_min, float out_max);
-
-/**
- * @brief Update output saturation limits for a specific channel dynamically at runtime.
- *
- * @param[in] pid Initialized PID controller handle.
- * @param[in] channel Channel index [0 .. dim-1].
- * @param[in] out_min Lower saturation limit.
- * @param[in] out_max Upper saturation limit (must be > out_min).
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
- */
-ctrl_pid_status_t ctrl_pid_set_limits_channel(ctrl_pid_handle_t pid, size_t channel, float out_min, float out_max);
-
-/**
- * @brief Compute N-dimensional PID control actions.
- *
- * @param[in]  pid Initialized PID controller handle.
- * @param[in]  setpoints Target reference values (array of size 'dim').
- * @param[in]  measurements Current feedback measurements (array of size 'dim').
- * @param[in]  feedforwards Direct feedforward contributions (array of size 'dim', or NULL for 0.0).
- * @param[in]  observer_derivatives Optional external derivatives (array of size 'dim', or NULL).
- * @param[out] out_control_signals Computed saturated control outputs (array of size 'dim').
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
- */
-ctrl_pid_status_t ctrl_pid_process(ctrl_pid_handle_t pid,
-                                   const float *setpoints,
-                                   const float *measurements,
-                                   const float *feedforwards,
-                                   const float *observer_derivatives,
-                                   float *out_control_signals);
-
-/**
- * @brief Convenience function to process a 1D scalar PID loop (dim must be 1).
- *
- * @param[in]  pid Initialized 1D PID controller handle.
- * @param[in]  setpoint Target reference value.
- * @param[in]  measurement Current feedback measurement.
- * @param[in]  feedforward Direct feedforward contribution.
- * @param[in]  observer_derivative Optional external derivative (nullable).
- * @param[out] out_control_signal Computed control output.
- * @return ctrl_pid_status_t CTRL_PID_OK on success, or error code.
- */
-ctrl_pid_status_t ctrl_pid_process_scalar(ctrl_pid_handle_t pid,
-                                          float setpoint,
-                                          float measurement,
-                                          float feedforward,
-                                          const float *observer_derivative,
-                                          float *out_control_signal);
+csc_status_t ctrl_pid_process_scalar(ctrl_pid_handle_t pid,
+                                     csc_real_t setpoint,
+                                     csc_real_t measurement,
+                                     csc_real_t feedforward,
+                                     const csc_real_t *observer_derivative,
+                                     csc_real_t *out_control_signal);
 
 #ifdef __cplusplus
 }
 #endif
-
-/** @} */

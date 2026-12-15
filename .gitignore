@@ -1,6 +1,7 @@
 # C / CMake build artifacts
 build/
 build_*/
+build-*/
 cmake-build-*/
 CMakeCache.txt
 CMakeFiles/

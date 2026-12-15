@@ -1,5 +1,5 @@
-version: "0.1.0"
-description: "Multi-dimensional PID controller in C99 with anti-windup and measurement derivative."
+version: "0.2.0"
+description: "N-dimensional PID controller in C99 with static-first allocation, anti-windup, and safety controls."
 license: "Apache-2.0"
 maintainers:
   - "Gabriel Rincon (Gartur) <gabrin.grtr@gmail.com>"

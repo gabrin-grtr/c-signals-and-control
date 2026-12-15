@@ -1,133 +1,111 @@
 /**
  * @file filter_ema.h
- * @brief Production-ready, dimension-agnostic Exponential Moving Average (EMA) filter.
- * @defgroup dsp_filter_ema Exponential Moving Average Filter
- * @{
+ * @brief N-dimensional exponential moving average (EMA) filter.
  *
- * Implements a recursive exponential moving average:
+ * Difference equation per channel:
  *   S[k] = alpha * Y[k] + (1 - alpha) * S[k-1]
- *
- * ESP-IDF standard opaque handle architecture.
  */
 
 #pragma once
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "csc_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define FILTER_EMA_BUFFER_SIZE(dim) ((dim) * 2)
+/* Number of csc_real_t elements required in config->memory_buffer. */
+#define FILTER_EMA_BUFFER_SIZE(dim) ((dim) * 2u)
+#define FILTER_EMA_STORAGE_BYTES    64u
 
-/**
- * @brief Status return codes for filter_ema.
- */
-typedef enum {
-    FILTER_EMA_OK = 0,
-    FILTER_EMA_ERR_INVALID_ARG = -1,
-    FILTER_EMA_ERR_INVALID_STATE = -2,
-    FILTER_EMA_ERR_NO_MEM = -3
-} filter_ema_status_t;
+#define FILTER_EMA_CONFIG_DEFAULT(dim_val, alpha_val, buf_ptr) \
+    {                                                          \
+        .dim = (dim_val),                                      \
+        .mode = FILTER_EMA_INIT_ALPHA,                         \
+        .alpha = (alpha_val),                                  \
+        .memory_buffer = (buf_ptr)                             \
+    }
 
-/**
- * @brief Initialization mode for EMA filter.
- */
+#define FILTER_EMA_CONFIG_WINDOW(dim_val, window_n, buf_ptr) \
+    {                                                        \
+        .dim = (dim_val),                                    \
+        .mode = FILTER_EMA_INIT_WINDOW,                      \
+        .window_samples = (window_n),                        \
+        .memory_buffer = (buf_ptr)                           \
+    }
+
+/* Backward-compatibility aliases for v0.1 callers. */
+typedef csc_status_t filter_ema_status_t;
+#define FILTER_EMA_OK                CSC_OK
+#define FILTER_EMA_ERR_INVALID_ARG   CSC_ERR_INVALID_ARG
+#define FILTER_EMA_ERR_INVALID_STATE CSC_ERR_INVALID_STATE
+#define FILTER_EMA_ERR_NO_MEM        CSC_ERR_NO_MEM
+
+/* Caller-owned opaque storage for static instantiation. */
+typedef struct {
+    union {
+        void *align_ptr;
+        csc_real_t align_real;
+        uint64_t align_u64;
+    } _align;
+    uint8_t bytes[FILTER_EMA_STORAGE_BYTES];
+} filter_ema_storage_t;
+
 typedef enum {
-    FILTER_EMA_INIT_ALPHA = 0,   /**< Explicit smoothing factor alpha */
-    FILTER_EMA_INIT_WINDOW       /**< Window length N samples */
+    FILTER_EMA_INIT_ALPHA = 0,
+    FILTER_EMA_INIT_WINDOW
 } filter_ema_init_mode_t;
 
-/**
- * @brief Configuration structure for N-dimensional EMA filter.
- */
 typedef struct {
-    size_t dim;                           /**< Dimension count */
-    filter_ema_init_mode_t mode;          /**< Configuration mode */
+    size_t dim;                           /**< Channel count (> 0) */
+    filter_ema_init_mode_t mode;          /**< Initialization mode (default: ALPHA) */
 
-    /* Mode: FILTER_EMA_INIT_ALPHA */
-    const float *alpha_array;             /**< Per-channel alpha in (0.0, 1.0] (array of size 'dim'). If NULL, uses scalar 'alpha' */
-    float alpha;                          /**< Uniform scalar alpha fallback */
+    /* Alpha mode parameters */
+    const csc_real_t *alpha_array;        /**< Per-channel alpha in (0, 1] (size dim, may be NULL) */
+    csc_real_t alpha;                     /**< Scalar alpha in (0, 1] */
 
-    /* Mode: FILTER_EMA_INIT_WINDOW */
-    const uint32_t *window_samples_array; /**< Per-channel window length (array of size 'dim'). If NULL, uses scalar 'window_samples' */
-    uint32_t window_samples;              /**< Uniform scalar window length fallback */
+    /* Window mode parameters: alpha = 2 / (N + 1) */
+    const uint32_t *window_samples_array; /**< Per-channel window length N >= 1 (size dim, may be NULL) */
+    uint32_t window_samples;              /**< Scalar window length N >= 1 */
 
-    float *memory_buffer;                 /**< Optional caller-allocated array of size FILTER_EMA_BUFFER_SIZE(dim). If NULL, allocated internally */
+    /* Caller-allocated array of FILTER_EMA_BUFFER_SIZE(dim) elements.
+     * Required for filter_ema_init(); may be NULL in filter_ema_create(). */
+    csc_real_t *memory_buffer;
 } filter_ema_config_t;
 
-/**
- * @brief Opaque handle representing an initialized filter_ema instance.
- */
 typedef struct filter_ema_t *filter_ema_handle_t;
 
-/**
- * @brief Initialize the N-D EMA filter instance.
- *
- * @param[in]  config Pointer to configuration parameters.
- * @param[out] ret_filter Pointer to store returned filter handle.
- * @return filter_ema_status_t FILTER_EMA_OK on success, or error code.
- */
-filter_ema_status_t filter_ema_init(const filter_ema_config_t *config, filter_ema_handle_t *ret_filter);
+csc_status_t filter_ema_init(filter_ema_storage_t *storage,
+                             const filter_ema_config_t *config,
+                             filter_ema_handle_t *ret_filter);
+
+csc_status_t filter_ema_deinit(filter_ema_handle_t filter);
+
+#if CSC_ENABLE_DYNAMIC_ALLOC
+csc_status_t filter_ema_create(const filter_ema_config_t *config, filter_ema_handle_t *ret_filter);
+csc_status_t filter_ema_destroy(filter_ema_handle_t filter);
+#endif
+
+csc_status_t filter_ema_reset(filter_ema_handle_t filter);
+csc_status_t filter_ema_set_state(filter_ema_handle_t filter, const csc_real_t *initial_values);
+csc_status_t filter_ema_get_average(filter_ema_handle_t filter, csc_real_t *out_averages);
+csc_status_t filter_ema_get_fault_flags(filter_ema_handle_t filter, csc_fault_flags_t *out_flags);
+csc_status_t filter_ema_clear_fault_flags(filter_ema_handle_t filter);
 
 /**
- * @brief Deinitialize the filter and release resources.
+ * @brief Filter an N-dimensional sample vector.
  *
- * @param[in] filter Filter handle.
- * @return filter_ema_status_t FILTER_EMA_OK on success, or error code.
+ * @param[in]  filter       Filter handle.
+ * @param[in]  samples      Input samples (size dim).
+ * @param[out] out_averages Filtered outputs (size dim, may be NULL to update state only).
  */
-filter_ema_status_t filter_ema_deinit(filter_ema_handle_t filter);
+csc_status_t filter_ema_process(filter_ema_handle_t filter, const csc_real_t *samples, csc_real_t *out_averages);
 
 /**
- * @brief Reset all EMA accumulators to zero.
- *
- * @param[in] filter Initialized filter handle.
- * @return filter_ema_status_t FILTER_EMA_OK on success, or error code.
+ * @brief Single-channel variant of filter_ema_process() (requires dim == 1).
  */
-filter_ema_status_t filter_ema_reset(filter_ema_handle_t filter);
-
-/**
- * @brief Seed the EMA accumulators with an initial vector value.
- *
- * @param[in] filter Initialized filter handle.
- * @param[in] initial_values Array of size 'dim' with initial values.
- * @return filter_ema_status_t FILTER_EMA_OK on success, or error code.
- */
-filter_ema_status_t filter_ema_set_state(filter_ema_handle_t filter, const float *initial_values);
-
-/**
- * @brief Retrieve current EMA vector without updating.
- *
- * @param[in]  filter Initialized filter handle.
- * @param[out] out_averages Array of size 'dim' to store output values.
- * @return filter_ema_status_t FILTER_EMA_OK on success, or error code.
- */
-filter_ema_status_t filter_ema_get_average(filter_ema_handle_t filter, float *out_averages);
-
-/**
- * @brief Process an N-dimensional sample vector through the EMA filter.
- *
- * @param[in]  filter Initialized filter handle.
- * @param[in]  samples Array of size 'dim' with input samples.
- * @param[out] out_averages Array of size 'dim' for filtered outputs (nullable).
- * @return filter_ema_status_t FILTER_EMA_OK on success, or error code.
- */
-filter_ema_status_t filter_ema_process(filter_ema_handle_t filter, const float *samples, float *out_averages);
-
-/**
- * @brief Convenience function to process a 1D scalar sample (dim must be 1).
- *
- * @param[in]  filter Initialized 1D filter handle.
- * @param[in]  sample 1D input sample.
- * @param[out] out_average Pointer to store 1D filtered output.
- * @return filter_ema_status_t FILTER_EMA_OK on success, or error code.
- */
-filter_ema_status_t filter_ema_process_scalar(filter_ema_handle_t filter, float sample, float *out_average);
+csc_status_t filter_ema_process_scalar(filter_ema_handle_t filter, csc_real_t sample, csc_real_t *out_average);
 
 #ifdef __cplusplus
 }
 #endif
-
-/** @} */

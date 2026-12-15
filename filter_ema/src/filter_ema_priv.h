@@ -1,6 +1,6 @@
 /**
  * @file filter_ema_priv.h
- * @brief Internal concrete representation for N-dimensional EMA filter.
+ * @brief Private state for filter_ema.
  */
 
 #pragma once
@@ -9,9 +9,12 @@
 
 struct filter_ema_t {
     size_t dim;
-    float *alpha;
-    float *average;
-    float *internal_buffer;
+    csc_real_t *alpha;
+    csc_real_t *average;
+    csc_real_t *internal_buffer;
+    csc_fault_flags_t fault_flags;
     bool is_initialized;
+    bool owns_struct;
 };
 
+CSC_STATIC_ASSERT(sizeof(filter_ema_storage_t) >= sizeof(struct filter_ema_t), filter_ema_storage_size);

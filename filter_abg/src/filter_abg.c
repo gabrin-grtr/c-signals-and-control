@@ -25,6 +25,8 @@ static csc_status_t calculate_statistical_coefficients(csc_real_t lambda,
         return CSC_ERR_INVALID_ARG;
     }
 
+    /* Solve Kalata steady-state cubic 2*s^3 + (lambda - 6)*s^2 + (lambda + 6)*s - 2 = 0
+     * via Newton-Raphson to obtain the optimal damping factor s in (0, 1). */
     const csc_real_t l1 = lambda - (csc_real_t)6.0;
     const csc_real_t l2 = lambda + (csc_real_t)6.0;
 
@@ -41,6 +43,7 @@ static csc_status_t calculate_statistical_coefficients(csc_real_t lambda,
         const csc_real_t delta = f_s / df_s;
         s -= delta;
 
+        /* Clamp s inside (0, 1) so Newton overshoots cannot yield negative alpha or gamma. */
         if (s <= (csc_real_t)0.0) {
             s = (csc_real_t)1e-4;
         } else if (s >= (csc_real_t)1.0) {
@@ -129,6 +132,7 @@ static csc_status_t filter_abg_setup_instance(struct filter_abg_t *filter,
         return CSC_ERR_INVALID_ARG;
     }
 
+    /* Precompute 0.5*dt^2, 1/dt, and 2/dt^2 so process() executes without divisions. */
     const csc_real_t dt = filter->sample_period_s;
     filter->dt_half_sq = (csc_real_t)0.5 * dt * dt;
     filter->inv_dt = (csc_real_t)1.0 / dt;

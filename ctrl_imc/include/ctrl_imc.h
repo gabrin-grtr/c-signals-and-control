@@ -2,10 +2,24 @@
  * @file ctrl_imc.h
  * @brief N-dimensional first-order Internal Model Control (IMC) controller.
  *
- * Implements a Tustin-discretized IMC law for first-order plants:
+ * Regulates first-order physical plants (such as thermal chambers, DC motor
+ * velocity loops, or fluid levels) using plant parameters rather than manual
+ * PID gain tuning.
+ *
+ * Continuous model and tuning filter:
+ *   Plant:  Gp(s) = kp / (tau_p * s + 1)
+ *   Filter: F(s)  = 1 / (tau_c * s + 1)
+ *
+ * Tustin-discretized control law per channel (dt = sample_period_s):
+ *   e[k] = r[k] - y[k]
  *   u[k] = u[k-1] + k1 * e[k] + k2 * e[k-1]
- *   where k1 = dt / (2 * tau_c * kp) + tau_p / (tau_c * kp)
- *         k2 = dt / (2 * tau_c * kp) - tau_p / (tau_c * kp)
+ *   k1   = dt / (2 * tau_c * kp) + tau_p / (tau_c * kp)
+ *   k2   = dt / (2 * tau_c * kp) - tau_p / (tau_c * kp)
+ *
+ * Units:
+ *   - r, y: measurement unit [y]
+ *   - u, out_min, out_max, safe_output: actuator unit [u]
+ *   - kp (plant_gain): [y/u] (!= 0), tau_p, tau_c, dt: [s] (> 0)
  */
 
 #pragma once

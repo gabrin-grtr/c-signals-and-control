@@ -2,8 +2,22 @@
  * @file filter_abg.h
  * @brief N-dimensional Alpha-Beta-Gamma (ABG) kinematic tracking filter.
  *
- * Estimates position, velocity, and acceleration from position measurements
- * using a steady-state constant-acceleration observer without covariance matrices.
+ * Estimates smooth position, velocity, and acceleration from noisy position
+ * measurements alone, without matrix inversions or covariance storage.
+ *
+ * Kinematic prediction and innovation update per channel (dt = sample_period_s):
+ *   x_pred = x[k-1] + dt * v[k-1] + 0.5 * dt^2 * a[k-1]
+ *   v_pred = v[k-1] + dt * a[k-1]
+ *   r      = z[k] - x_pred
+ *   x[k]   = x_pred + alpha * r
+ *   v[k]   = v_pred + (beta / dt) * r
+ *   a[k]   = a[k-1] + (2 * gamma / dt^2) * r
+ *
+ * Domains and units:
+ *   - sample_period_s (dt): [s] (> 0)
+ *   - position: [unit], velocity: [unit/s], acceleration: [unit/s^2]
+ *   - direct gains: alpha in (0, 1), beta > 0, gamma > 0, and 2*alpha + beta + 0.5*gamma < 4
+ *   - statistical mode: lambda = dt^2 * maneuverability / measurement_noise (> 0)
  */
 
 #pragma once

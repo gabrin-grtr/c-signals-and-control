@@ -2,15 +2,21 @@
  * @file ctrl_pid.h
  * @brief N-dimensional parallel PID controller.
  *
- * Control law per channel:
- *   u = kp * (r - y) + ki * integral(r - y) - kd * dy/dt + ff
+ * Drives one or more measured variables (such as motor speed, position, or
+ * temperature) toward target setpoints by combining proportional, integral,
+ * and derivative feedback.
  *
- * Features:
- *   - Derivative on measurement (avoids derivative kick on setpoint steps)
- *   - Conditional integration anti-windup during output saturation
- *   - Optional external derivative input and feedforward term
- *   - Output clamping [out_min, out_max] and optional slew-rate limiting
- *   - Non-finite input protection and explicit safe-state output
+ * Discrete control law per channel at sample k (dt = sample_period_s):
+ *   e[k] = r[k] - y[k]
+ *   P[k] = kp * e[k]
+ *   D[k] = -kd * (y[k] - y[k-1]) / dt   (or -kd * observer_derivative[k])
+ *   u[k] = clamp(P[k] + I[k-1] + D[k] + ff[k], out_min, out_max)
+ *   I[k] = I[k-1] + ki * e[k] * dt      (paused when saturated in error direction)
+ *
+ * Units:
+ *   - r, y: measurement unit [y]
+ *   - u, ff, out_min, out_max, safe_output: actuator unit [u]
+ *   - dt: seconds [s], kp: [u/y], ki: [u/(y*s)], kd: [u*s/y], max_rate_per_s: [u/s]
  */
 
 #pragma once

@@ -86,6 +86,8 @@ static csc_status_t filter_lpf_setup_instance(struct filter_lpf_t *filter,
         for (size_t i = 0; i < config->dim; ++i) {
             const csc_real_t fc = (config->cutoff_freq_hz_array != NULL)
                                   ? config->cutoff_freq_hz_array[i] : config->cutoff_freq_hz;
+            /* Backward-Euler discretization of H(s) = wc / (s + wc) guarantees alpha in (0, 1]
+             * for all positive fc * dt without requiring expf() during initialization. */
             const csc_real_t wc_ts = (csc_real_t)2.0 * (csc_real_t)M_PI * fc * config->sample_period_s;
             filter->alpha[i] = wc_ts / ((csc_real_t)1.0 + wc_ts);
         }

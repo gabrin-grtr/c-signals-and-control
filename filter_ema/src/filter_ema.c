@@ -66,6 +66,8 @@ static csc_status_t filter_ema_setup_instance(struct filter_ema_t *filter,
         for (size_t i = 0; i < config->dim; ++i) {
             const uint32_t n = (config->window_samples_array != NULL)
                                ? config->window_samples_array[i] : config->window_samples;
+            /* Standard N-sample EMA equivalence: alpha = 2 / (N + 1) matches the
+             * center-of-mass of an N-point simple moving average. */
             filter->alpha[i] = (csc_real_t)2.0 / ((csc_real_t)n + (csc_real_t)1.0);
         }
     }

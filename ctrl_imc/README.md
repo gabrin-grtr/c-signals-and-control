@@ -1,19 +1,19 @@
 # N-Dimensional First-Order IMC Controller
 
-First-order Internal Model Control (IMC) controller.
+Regulates first-order physical systems such as thermal chambers, DC motor velocity loops, or fluid levels toward a setpoint using physical plant parameters instead of manual PID tuning.
 
 ## Features
 
-* Parameterized by static plant gain, dominant plant time constant, and desired closed-loop time constant.
-* Applies Tustin discretization, per-channel output saturation, and optional slew-rate limiting.
-* Protects against non-finite inputs and provides explicit safe-state fallback.
+* Parameterized directly by static plant gain `kp`, plant time constant `tau_p`, and desired closed-loop time constant `tau_c`.
+* Applies the Tustin-discretized incremental law `u[k] = u[k-1] + k1 * e[k] + k2 * e[k-1]`.
+* Enforces per-channel output saturation, optional slew-rate limiting, non-finite input rejection, and safe-state fallback.
 
 ## Specifications
 
 * Header: `include/ctrl_imc.h`
 * Standard: C99
 * Data type: `csc_real_t` (`CTRL_IMC_BUFFER_SIZE(dim)` elements)
-* Units: `sample_period_s` (`[s]`, `> 0`), `plant_gain` (`[y/u]`, `!= 0`), `plant_time_constant_s` (`[s]`, `> 0`), `control_time_constant_s` (`[s]`, `> 0`)
+* Variables & units: `r, y` in measurement units `[y]`; `u, out_min, out_max, safe_output` in actuator units `[u]`; `sample_period_s` in `[s]` (`> 0`); `plant_gain` (`kp`) in `[y/u]` (`!= 0`); `plant_time_constant_s` (`tau_p`) in `[s]` (`> 0`); `control_time_constant_s` (`tau_c`) in `[s]` (`> 0`)
 * Mandatory fields: `dim` (`> 0`), `sample_period_s`, `plant_gain`, `plant_time_constant_s`, `control_time_constant_s`, `memory_buffer` (for `ctrl_imc_init`)
 * Defaults when zero-initialized: `out_min = out_max = 0` (unbounded), `max_rate_per_s <= 0` (disabled), `safe_output = 0`
 * Supported model: first-order without delay

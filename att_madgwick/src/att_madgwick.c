@@ -238,6 +238,7 @@ att_madgwick_status_t att_madgwick_update_6dof(att_madgwick_handle_t ahrs,
     float qDot2 = 0.5f * ( q0 * gy - q1 * gz + q3 * gx);
     float qDot3 = 0.5f * ( q0 * gz + q1 * gy - q2 * gx);
 
+    /* Skip accelerometer correction during free-fall (near-zero norm) to avoid dividing by zero. */
     const float accel_norm_sq = ax * ax + ay * ay + az * az;
     if (accel_norm_sq > 1e-6f) {
         const float recip_accel_norm = 1.0f / sqrtf(accel_norm_sq);
@@ -344,6 +345,7 @@ att_madgwick_status_t att_madgwick_update_9dof(att_madgwick_handle_t ahrs,
     float qDot2 = 0.5f * ( q0 * gy - q1 * gz + q3 * gx);
     float qDot3 = 0.5f * ( q0 * gz + q1 * gy - q2 * gx);
 
+    /* Skip accelerometer correction during free-fall (near-zero norm) to avoid dividing by zero. */
     const float accel_norm_sq = ax * ax + ay * ay + az * az;
     if (accel_norm_sq > 1e-6f) {
         const float recip_accel_norm = 1.0f / sqrtf(accel_norm_sq);
@@ -453,6 +455,7 @@ att_madgwick_status_t att_madgwick_get_euler_rad(att_madgwick_handle_t ahrs, att
     const float cosr_cosp = 1.0f - 2.0f * (q1 * q1 + q2 * q2);
     euler->roll = atan2f(sinr_cosp, cosr_cosp);
 
+    /* Clamp sin(pitch) to [-1, 1] so rounding noise near +/-90 deg never produces NaN from asinf(). */
     const float sinp = 2.0f * (q0 * q2 - q3 * q1);
     euler->pitch = asinf(clampf(sinp, -1.0f, 1.0f));
 

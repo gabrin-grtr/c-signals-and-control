@@ -25,10 +25,13 @@ static csc_status_t ctrl_pid_setup_instance(struct ctrl_pid_t *dev,
 
     dev->dim = config->dim;
     dev->sample_period_s = config->sample_period_s;
+    /* Precompute 1/dt once at init so the hot loop avoids floating-point division. */
     dev->inv_sample_period = (csc_real_t)1.0 / config->sample_period_s;
     dev->max_rate_per_s = config->max_rate_per_s;
     dev->safe_output = config->safe_output;
 
+    /* Partition the single flat caller buffer into contiguous per-channel slices
+     * to avoid separate allocations and keep active states cache-local. */
     dev->integral_accum   = &buf[0];
     dev->prev_measurement = &buf[config->dim];
     dev->prev_output      = &buf[2u * config->dim];
@@ -86,6 +89,7 @@ csc_status_t ctrl_pid_init(ctrl_pid_storage_t *storage,
     }
 
     memset(storage, 0, sizeof(*storage));
+    /* Cast through (void *) because storage->_align guarantees alignment for struct ctrl_pid_t. */
     struct ctrl_pid_t *dev = (struct ctrl_pid_t *)(void *)storage->bytes;
     dev->internal_buffer = NULL;
     dev->owns_struct = false;

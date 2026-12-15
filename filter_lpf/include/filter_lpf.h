@@ -2,8 +2,19 @@
  * @file filter_lpf.h
  * @brief N-dimensional discrete first-order low-pass filter.
  *
+ * Smooths noisy sensor signals by attenuating rapid high-frequency fluctuations
+ * while preserving slower underlying trends.
+ *
  * Difference equation per channel:
  *   y[k] = alpha * u[k] + (1 - alpha) * y[k-1]
+ *
+ * Cutoff-mode discretization (Backward Euler of H(s) = 1 / (tau*s + 1)):
+ *   alpha = (2 * pi * fc * dt) / (1 + 2 * pi * fc * dt)
+ *
+ * Domains and units:
+ *   - alpha: dimensionless in (0.0, 1.0] (1.0 = no filtering)
+ *   - cutoff_freq_hz (fc): -3 dB frequency in [Hz] (> 0)
+ *   - sample_period_s (dt): sampling period in [s] (> 0)
  */
 
 #pragma once

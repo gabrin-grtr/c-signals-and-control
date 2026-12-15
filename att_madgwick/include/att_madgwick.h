@@ -2,12 +2,18 @@
  * @file att_madgwick.h
  * @brief Madgwick AHRS orientation estimator (6-DOF IMU and 9-DOF MARG).
  *
+ * Estimates 3D orientation by integrating angular velocity from a gyroscope and
+ * correcting drift with accelerometer (gravity) and optional magnetometer
+ * (heading) measurements via gradient descent.
+ *
  * Units and conventions:
- *   - Gyroscope: [rad/s]
- *   - Accelerometer: [m/s^2] or normalized [g]
- *   - Magnetometer: [uT] or normalized
- *   - Quaternion layout: [q0, q1, q2, q3] = [w, x, y, z]
- *   - Euler angles: [rad] or [deg] (roll around X, pitch around Y, yaw around Z)
+ *   - Gyroscope (gx, gy, gz): [rad/s]
+ *   - Accelerometer (ax, ay, az): [m/s^2] or normalized [g]
+ *   - Magnetometer (mx, my, mz): [uT] or normalized
+ *   - sample_period_s (dt): [s] (> 0); beta: dimensionless gain (>= 0, 0 defaults to 0.1)
+ *   - Quaternion layout: [q0, q1, q2, q3] = [w, x, y, z] (unit norm)
+ *   - Euler angles: intrinsic ZYX aerospace convention [rad] or [deg]
+ *     (roll around X, pitch in [-pi/2, pi/2] around Y, yaw around Z)
  */
 
 #pragma once

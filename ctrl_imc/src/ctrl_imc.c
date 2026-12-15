@@ -59,6 +59,10 @@ static csc_status_t ctrl_imc_setup_instance(struct ctrl_imc_t *dev,
             return CSC_ERR_INVALID_ARG;
         }
 
+        /* Tustin discretization of C(s) = (tau_p*s + 1) / (tau_c*kp*s):
+         * substituting s = (2/dt) * (1 - z^-1)/(1 + z^-1) yields
+         * k1 = dt/(2*tau_c*kp) + tau_p/(tau_c*kp) and k2 = dt/(2*tau_c*kp) - tau_p/(tau_c*kp).
+         * Guard |kp| >= 1e-6 above prevents division by zero in denom. */
         const csc_real_t denom = tau_c * kp;
         const csc_real_t half_dt_term = config->sample_period_s / (denom * (csc_real_t)2.0);
         const csc_real_t ratio_term = tau_p / denom;
@@ -90,6 +94,7 @@ csc_status_t ctrl_imc_init(ctrl_imc_storage_t *storage,
     }
 
     memset(storage, 0, sizeof(*storage));
+    /* Cast through (void *) because storage->_align guarantees alignment for struct ctrl_imc_t. */
     struct ctrl_imc_t *dev = (struct ctrl_imc_t *)(void *)storage->bytes;
     dev->internal_buffer = NULL;
     dev->owns_struct = false;
@@ -357,6 +362,7 @@ csc_status_t ctrl_imc_process(ctrl_imc_handle_t imc,
 
     for (size_t i = 0; i < imc->dim; ++i) {
         const csc_real_t e = references[i] - measurements[i];
+        /* Use saturated prev_output[i] as u[k-1] so the incremental form does not wind up. */
         const csc_real_t u_raw = imc->prev_output[i] + (imc->k1[i] * e) + (imc->k2[i] * imc->prev_error[i]);
 
         csc_real_t u_sat = u_raw;

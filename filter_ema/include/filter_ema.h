@@ -2,8 +2,18 @@
  * @file filter_ema.h
  * @brief N-dimensional exponential moving average (EMA) filter.
  *
+ * Computes a running weighted average that reacts faster to recent samples
+ * than to older ones, using a fixed memory footprint independent of window length.
+ *
  * Difference equation per channel:
  *   S[k] = alpha * Y[k] + (1 - alpha) * S[k-1]
+ *
+ * Window-mode conversion:
+ *   alpha = 2 / (N + 1), where N = window_samples >= 1
+ *
+ * Domains:
+ *   - alpha: dimensionless in (0.0, 1.0] (1.0 = pass-through)
+ *   - window_samples (N): integer sample count >= 1
  */
 
 #pragma once

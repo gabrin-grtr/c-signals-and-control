@@ -1,6 +1,11 @@
 /**
  * @file csc_types.h
- * @brief Shared status codes, numeric types, fault flags, and math helpers.
+ * @brief Shared status codes, scalar numeric types, fault flags, and math helpers.
+ *
+ * Conventions:
+ *   - All public APIs return csc_status_t (CSC_OK == 0, negative values indicate errors).
+ *   - csc_real_t selects float (default) or double (CSC_USE_DOUBLE=1) at compile time.
+ *   - csc_fault_flags_t is a sticky bitmask updated during processing until cleared.
  */
 
 #pragma once

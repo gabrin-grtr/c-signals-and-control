@@ -1,6 +1,6 @@
 /**
  * @file csc_types.h
- * @brief Shared status codes, numeric types, fault flags, and C99 safety macros.
+ * @brief Shared status codes, numeric types, fault flags, and math helpers.
  */
 
 #pragma once
@@ -37,18 +37,12 @@ typedef float csc_real_t;
 #define CSC_ISFINITE(x) isfinite(x)
 #define CSC_CLAMP(x, lo, hi) (((x) < (lo)) ? (lo) : (((x) > (hi)) ? (hi) : (x)))
 
-/**
- * @brief Portable compile-time assertion compatible with strict C99 (-Wpedantic).
- */
 #if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
 #define CSC_STATIC_ASSERT(cond, name) _Static_assert((cond), #name)
 #else
 #define CSC_STATIC_ASSERT(cond, name) typedef char csc_static_assert_##name[(cond) ? 1 : -1]
 #endif
 
-/**
- * @brief Unified status return codes across all CSC modules.
- */
 typedef enum {
     CSC_OK = 0,
     CSC_ERR_INVALID_ARG = -1,
@@ -59,9 +53,6 @@ typedef enum {
     CSC_ERR_NOT_SUPPORTED = -6
 } csc_status_t;
 
-/**
- * @brief Bitmask flags for runtime safety and operational telemetry.
- */
 typedef uint32_t csc_fault_flags_t;
 
 #define CSC_FAULT_NONE             ((csc_fault_flags_t)0u)

@@ -1,6 +1,6 @@
 /**
  * @file test_ctrl_pid_host.c
- * @brief Host unit tests for N-D static-first PID controller.
+ * @brief Host unit tests for ctrl_pid.
  */
 
 #include <stdio.h>
@@ -191,11 +191,10 @@ static void test_safety_and_rate_limiter(void)
     assert(ctrl_pid_init(&storage, &config, &pid) == CSC_OK);
 
     csc_real_t u = 0.0f;
-    /* First sample establishes baseline output */
     assert(ctrl_pid_process_scalar(pid, 1.0f, 0.0f, 0.0f, NULL, &u) == CSC_OK);
     assert(fabsf(u - 10.0f) < 1e-4f);
 
-    /* Second sample jumps setpoint; rate limiter clamps delta to +5.0 -> 15.0 */
+    /* Slew-rate limit clamps delta to +5.0 per step. */
     assert(ctrl_pid_process_scalar(pid, 10.0f, 0.0f, 0.0f, NULL, &u) == CSC_OK);
     assert(fabsf(u - 15.0f) < 1e-4f);
 
@@ -203,13 +202,11 @@ static void test_safety_and_rate_limiter(void)
     assert(ctrl_pid_get_fault_flags(pid, &flags) == CSC_OK);
     assert((flags & CSC_FAULT_RATE_LIMITED) != 0u);
 
-    /* Non-finite input must emit safe_output and set CSC_FAULT_NON_FINITE_INPUT */
     assert(ctrl_pid_process_scalar(pid, 10.0f, NAN, 0.0f, NULL, &u) == CSC_ERR_NON_FINITE);
     assert(fabsf(u - (-1.0f)) < 1e-6f);
     assert(ctrl_pid_get_fault_flags(pid, &flags) == CSC_OK);
     assert((flags & CSC_FAULT_NON_FINITE_INPUT) != 0u);
 
-    /* Explicit safe state */
     assert(ctrl_pid_enter_safe_state(pid) == CSC_OK);
     assert(ctrl_pid_process_scalar(pid, 5.0f, 0.0f, 0.0f, NULL, &u) == CSC_ERR_FAULT_ACTIVE);
     assert(fabsf(u - (-1.0f)) < 1e-6f);

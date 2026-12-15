@@ -1,6 +1,6 @@
 /**
  * @file ctrl_pid.c
- * @brief Implementation of N-Dimensional, Static-First PID Controller.
+ * @brief N-dimensional PID controller implementation.
  */
 
 #include "ctrl_pid.h"
@@ -29,7 +29,6 @@ static csc_status_t ctrl_pid_setup_instance(struct ctrl_pid_t *dev,
     dev->max_rate_per_s = config->max_rate_per_s;
     dev->safe_output = config->safe_output;
 
-    /* Partition buffer into states and per-channel parameters */
     dev->integral_accum   = &buf[0];
     dev->prev_measurement = &buf[config->dim];
     dev->prev_output      = &buf[2u * config->dim];
@@ -396,7 +395,7 @@ csc_status_t ctrl_pid_process(ctrl_pid_handle_t pid,
         return CSC_ERR_FAULT_ACTIVE;
     }
 
-    /* Validate all inputs before mutating any internal state */
+    /* Reject the entire sample if any input is non-finite so state stays intact. */
     for (size_t i = 0; i < pid->dim; ++i) {
         if (!CSC_ISFINITE(setpoints[i]) || !CSC_ISFINITE(measurements[i]) ||
             (feedforwards != NULL && !CSC_ISFINITE(feedforwards[i])) ||
@@ -422,10 +421,9 @@ csc_status_t ctrl_pid_process(ctrl_pid_handle_t pid,
         const csc_real_t y = measurements[i];
         const csc_real_t e = r - y;
 
-        /* 1. Proportional term */
         const csc_real_t p_term = pid->kp[i] * e;
 
-        /* 2. Derivative term (derivative on measurement to avoid kick) */
+        /* Derivative on measurement avoids derivative kick on setpoint steps. */
         csc_real_t d_term = (csc_real_t)0.0;
         if (observer_derivatives != NULL) {
             d_term = -pid->kd[i] * observer_derivatives[i];
@@ -434,13 +432,9 @@ csc_status_t ctrl_pid_process(ctrl_pid_handle_t pid,
             d_term = -pid->kd[i] * dy;
         }
 
-        /* 3. Feedforward term */
         const csc_real_t ff_term = (feedforwards != NULL) ? feedforwards[i] : (csc_real_t)0.0;
-
-        /* 4. Tentative unsaturated output */
         const csc_real_t u_unsat = p_term + pid->integral_accum[i] + d_term + ff_term;
 
-        /* 5. Output saturation */
         csc_real_t u_sat = u_unsat;
         if (u_sat > pid->out_max[i]) {
             u_sat = pid->out_max[i];
@@ -450,7 +444,6 @@ csc_status_t ctrl_pid_process(ctrl_pid_handle_t pid,
             pid->fault_flags |= CSC_FAULT_SATURATED;
         }
 
-        /* 6. Optional slew-rate limiting */
         if (max_delta > (csc_real_t)0.0 && pid->has_prev_output) {
             const csc_real_t delta = u_sat - pid->prev_output[i];
             if (delta > max_delta) {
@@ -462,7 +455,7 @@ csc_status_t ctrl_pid_process(ctrl_pid_handle_t pid,
             }
         }
 
-        /* 7. Anti-windup integration (clamping condition) */
+        /* Pause integration when saturated in the same direction as the error. */
         bool allow_integration = true;
         if (u_unsat > pid->out_max[i] && e > (csc_real_t)0.0) {
             allow_integration = false;
@@ -474,7 +467,6 @@ csc_status_t ctrl_pid_process(ctrl_pid_handle_t pid,
             pid->integral_accum[i] += pid->ki[i] * e * pid->sample_period_s;
         }
 
-        /* 8. Store outputs and historical states */
         out_control_signals[i] = u_sat;
         pid->prev_output[i] = u_sat;
         pid->prev_measurement[i] = y;

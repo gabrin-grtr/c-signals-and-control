@@ -1,6 +1,6 @@
 /**
  * @file ctrl_pid_priv.h
- * @brief Internal concrete structure definition for N-dimensional PID controller.
+ * @brief Private state structure for ctrl_pid.
  */
 
 #pragma once
@@ -14,7 +14,7 @@ struct ctrl_pid_t {
     csc_real_t max_rate_per_s;
     csc_real_t safe_output;
 
-    csc_real_t *internal_buffer; /* Heap-allocated only in ctrl_pid_create() when memory_buffer == NULL */
+    csc_real_t *internal_buffer;
     csc_real_t *integral_accum;
     csc_real_t *prev_measurement;
     csc_real_t *prev_output;

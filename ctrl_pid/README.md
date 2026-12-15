@@ -4,20 +4,39 @@ Regulates one or more physical variables such as motor speed, position, or tempe
 
 ## Features
 
-* Computes `u = kp * e + ki * integral(e) - kd * dy/dt + ff`, where `e = r - y`.
-* Stops integral accumulation when the output reaches saturation limits in the error direction.
+* Anti-windup clamping pauses integral accumulation when the output saturates in the error direction.
 * Computes the derivative term on the measurement `y` to avoid output spikes on setpoint steps.
 * Supports external derivative input, feedforward signals, slew-rate limiting, non-finite input rejection, and safe-state fallback.
 
 ## Specifications
 
-* Header: `include/ctrl_pid.h`
-* Standard: C99
-* Data type: `csc_real_t` (`float` by default, `double` if `CSC_USE_DOUBLE=ON`)
-* Buffer size: `CTRL_PID_BUFFER_SIZE(dim)` elements of `csc_real_t`
-* Variables & units: `r, y` in measurement units `[y]`; `u, ff, out_min, out_max, safe_output` in actuator units `[u]`; `sample_period_s` in `[s]` (`> 0`); `kp` in `[u/y]`; `ki` in `[u/(y*s)]`; `kd` in `[u*s/y]`; `max_rate_per_s` in `[u/s]`
-* Mandatory fields: `dim` (`> 0`), `sample_period_s` (`> 0`), `memory_buffer` (for `ctrl_pid_init`)
-* Defaults when zero-initialized: `kp = ki = kd = 0`, `out_min = out_max = 0` (unbounded), `max_rate_per_s <= 0` (disabled), `safe_output = 0`
+* **Header & Standard:** `include/ctrl_pid.h` (C99)
+* **Data Type & Buffer:** `csc_real_t` (`float` by default, `double` if `CSC_USE_DOUBLE=ON`); `CTRL_PID_BUFFER_SIZE(dim)` elements
+
+### Control Law
+
+```text
+e[k] = r[k] - y[k]
+P[k] = kp * e[k]
+D[k] = -kd * (y[k] - y[k-1]) / dt
+u[k] = clamp(P[k] + I[k-1] + D[k] + ff[k], out_min, out_max)
+I[k] = I[k-1] + ki * e[k] * dt   (paused when saturated in error direction)
+```
+
+### Parameters, Units, and Domains
+
+| Symbol / Field | Unit | Domain | Default (zero-init) |
+| :--- | :--- | :--- | :--- |
+| `dim` | — | `> 0` | Mandatory |
+| `sample_period_s` (`dt`) | `s` | `> 0` | Mandatory |
+| `memory_buffer` | — | Size `CTRL_PID_BUFFER_SIZE(dim)` | Mandatory for `init` |
+| `r`, `y` | `[y]` | Finite | Runtime input |
+| `u`, `ff`, `safe_output` | `[u]` | Finite | `ff = 0`, `safe_output = 0` |
+| `kp` | `[u/y]` | Finite | `0` |
+| `ki` | `[u/(y*s)]` | Finite | `0` |
+| `kd` | `[u*s/y]` | Finite | `0` |
+| `out_min`, `out_max` | `[u]` | `out_max > out_min` | Both `0` (unbounded) |
+| `max_rate_per_s` | `[u/s]` | Finite | `<= 0` (disabled) |
 
 ## Quick Start
 

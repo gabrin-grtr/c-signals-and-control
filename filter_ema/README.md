@@ -4,18 +4,30 @@ Computes a running weighted average that reacts faster to recent sensor samples 
 
 ## Features
 
-* Computes `S[k] = alpha * Y[k] + (1 - alpha) * S[k-1]` per channel.
-* Accepts direct `alpha` or equivalent window length `N` (`alpha = 2 / (N + 1)`).
+* Accepts direct `alpha` or equivalent sample window length `N`.
 * Supports scalar and multi-channel processing, initial state preloading via `filter_ema_set_state()`, and non-finite input rejection.
 
 ## Specifications
 
-* Header: `include/filter_ema.h`
-* Standard: C99
-* Data type: `csc_real_t` (`FILTER_EMA_BUFFER_SIZE(dim)` elements)
-* Variables & ranges: `alpha` dimensionless in `(0.0, 1.0]` (`1.0` passes input unchanged); `window_samples` (`N`) integer `>= 1`
-* Mandatory fields: `dim` (`> 0`), `memory_buffer` (for `filter_ema_init`), plus `alpha` (alpha mode) or `window_samples` (window mode)
-* Defaults when zero-initialized: `mode = FILTER_EMA_INIT_ALPHA`
+* **Header & Standard:** `include/filter_ema.h` (C99)
+* **Data Type & Buffer:** `csc_real_t` (`FILTER_EMA_BUFFER_SIZE(dim)` elements)
+
+### Filter Equations
+
+```text
+S[k]  = alpha * Y[k] + (1 - alpha) * S[k-1]
+alpha = 2 / (N + 1)   (window mode, N >= 1)
+```
+
+### Parameters and Domains
+
+| Symbol / Field | Unit | Domain | Default (zero-init) |
+| :--- | :--- | :--- | :--- |
+| `dim` | — | `> 0` | Mandatory |
+| `mode` | — | `ALPHA` or `WINDOW` | `FILTER_EMA_INIT_ALPHA` |
+| `memory_buffer` | — | Size `FILTER_EMA_BUFFER_SIZE(dim)` | Mandatory for `init` |
+| `alpha` | — | `(0.0, 1.0]` | Mandatory in `ALPHA` |
+| `window_samples` (`N`) | samples | Integer `>= 1` | Mandatory in `WINDOW` |
 
 ## Quick Start
 

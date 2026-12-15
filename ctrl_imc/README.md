@@ -4,20 +4,42 @@ Regulates first-order physical systems such as thermal chambers, DC motor veloci
 
 ## Features
 
-* Parameterized directly by static plant gain `kp`, plant time constant `tau_p`, and desired closed-loop time constant `tau_c`.
-* Applies the Tustin-discretized incremental law `u[k] = u[k-1] + k1 * e[k] + k2 * e[k-1]`.
+* Parameterized directly by plant gain `kp`, plant time constant `tau_p`, and closed-loop time constant `tau_c`.
 * Enforces per-channel output saturation, optional slew-rate limiting, non-finite input rejection, and safe-state fallback.
 
 ## Specifications
 
-* Header: `include/ctrl_imc.h`
-* Standard: C99
-* Data type: `csc_real_t` (`CTRL_IMC_BUFFER_SIZE(dim)` elements)
-* Variables & units: `r, y` in measurement units `[y]`; `u, out_min, out_max, safe_output` in actuator units `[u]`; `sample_period_s` in `[s]` (`> 0`); `plant_gain` (`kp`) in `[y/u]` (`!= 0`); `plant_time_constant_s` (`tau_p`) in `[s]` (`> 0`); `control_time_constant_s` (`tau_c`) in `[s]` (`> 0`)
-* Mandatory fields: `dim` (`> 0`), `sample_period_s`, `plant_gain`, `plant_time_constant_s`, `control_time_constant_s`, `memory_buffer` (for `ctrl_imc_init`)
-* Defaults when zero-initialized: `out_min = out_max = 0` (unbounded), `max_rate_per_s <= 0` (disabled), `safe_output = 0`
-* Supported model: first-order without delay
-* Limitations: does not support higher-order models or arbitrary transfer functions
+* **Header & Standard:** `include/ctrl_imc.h` (C99)
+* **Data Type & Buffer:** `csc_real_t` (`CTRL_IMC_BUFFER_SIZE(dim)` elements)
+* **Supported Model:** first-order plant without delay
+* **Limitations:** does not support higher-order models or arbitrary transfer functions
+
+### Control Law (Tustin Discretization)
+
+```text
+Plant:  Gp(s) = kp / (tau_p * s + 1)
+Filter: F(s)  = 1 / (tau_c * s + 1)
+
+e[k] = r[k] - y[k]
+u[k] = clamp(u[k-1] + k1 * e[k] + k2 * e[k-1], out_min, out_max)
+k1   = dt / (2 * tau_c * kp) + tau_p / (tau_c * kp)
+k2   = dt / (2 * tau_c * kp) - tau_p / (tau_c * kp)
+```
+
+### Parameters, Units, and Domains
+
+| Symbol / Field | Unit | Domain | Default (zero-init) |
+| :--- | :--- | :--- | :--- |
+| `dim` | — | `> 0` | Mandatory |
+| `sample_period_s` (`dt`) | `s` | `> 0` | Mandatory |
+| `plant_gain` (`kp`) | `[y/u]` | `\|kp\| >= 1e-6` | Mandatory |
+| `plant_time_constant_s` (`tau_p`) | `s` | `> 0` | Mandatory |
+| `control_time_constant_s` (`tau_c`) | `s` | `> 0` | Mandatory |
+| `memory_buffer` | — | Size `CTRL_IMC_BUFFER_SIZE(dim)` | Mandatory for `init` |
+| `r`, `y` | `[y]` | Finite | Runtime input |
+| `u`, `safe_output` | `[u]` | Finite | `safe_output = 0` |
+| `out_min`, `out_max` | `[u]` | `out_max > out_min` | Both `0` (unbounded) |
+| `max_rate_per_s` | `[u/s]` | Finite | `<= 0` (disabled) |
 
 ## Quick Start
 

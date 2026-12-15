@@ -10,12 +10,32 @@ Estimates smooth position, velocity, and acceleration from noisy position measur
 
 ## Specifications
 
-* Header: `include/filter_abg.h`
-* Standard: C99
-* Data type: `csc_real_t` (`FILTER_ABG_BUFFER_SIZE(dim)` elements)
-* Variables, units & domains: `sample_period_s` (`dt`) in `[s]` (`> 0`); outputs `position` (`[unit]`), `velocity` (`[unit/s]`), `acceleration` (`[unit/s^2]`); direct gains `alpha` in `(0, 1)`, `beta > 0`, `gamma > 0` with `2*alpha + beta + 0.5*gamma < 4`; statistical mode `maneuverability > 0`, `measurement_noise > 0`
-* Mandatory fields: `dim` (`> 0`), `sample_period_s`, `memory_buffer` (for `filter_abg_init`), plus `direct` gains or `statistical` parameters
-* Defaults when zero-initialized: `mode = FILTER_ABG_INIT_DIRECT`
+* **Header & Standard:** `include/filter_abg.h` (C99)
+* **Data Type & Buffer:** `csc_real_t` (`FILTER_ABG_BUFFER_SIZE(dim)` elements)
+* **Output Structs:** `filter_abg_output_t` (N-D) and `filter_abg_output_scalar_t` (1-D)
+
+### Kinematic Equations
+
+```text
+x_pred = x[k-1] + dt * v[k-1] + 0.5 * dt^2 * a[k-1]
+v_pred = v[k-1] + dt * a[k-1]
+r      = z[k] - x_pred
+x[k]   = x_pred + alpha * r
+v[k]   = v_pred + (beta / dt) * r
+a[k]   = a[k-1] + (2 * gamma / dt^2) * r
+```
+
+### Parameters, Units, and Domains
+
+| Symbol / Field | Unit | Domain | Default (zero-init) |
+| :--- | :--- | :--- | :--- |
+| `dim` | — | `> 0` | Mandatory |
+| `mode` | — | `DIRECT` or `STATISTICAL` | `FILTER_ABG_INIT_DIRECT` |
+| `sample_period_s` (`dt`) | `s` | `> 0` | Mandatory |
+| `memory_buffer` | — | Size `FILTER_ABG_BUFFER_SIZE(dim)` | Mandatory for `init` |
+| `position`, `velocity`, `acceleration` | `[unit]`, `[unit/s]`, `[unit/s^2]` | Finite | Output / `set_state` |
+| `direct.alpha`, `beta`, `gamma` | — | `a in (0,1)`, `b,g > 0`, `2a+b+0.5g < 4` | Mandatory in `DIRECT` |
+| `statistical.maneuverability`, `measurement_noise` | — | Both `> 0` | Mandatory in `STATISTICAL` |
 
 ## Quick Start
 

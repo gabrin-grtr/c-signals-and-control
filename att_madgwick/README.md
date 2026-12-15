@@ -10,13 +10,20 @@ Estimates 3D orientation by integrating gyroscope angular rates and correcting d
 
 ## Specifications
 
-* Header: `include/att_madgwick.h`
-* Standard: C99
-* Data type: `float`
-* Variables, units & domains: gyroscope in `[rad/s]`; accelerometer in `[m/s^2]` or `[g]`; magnetometer in `[uT]` or normalized; `sample_period_s` in `[s]` (`> 0`); `beta` dimensionless (`>= 0`)
-* Output format: unit quaternion `[q0, q1, q2, q3]` (`[w, x, y, z]`) and Euler angles (`roll` X, `pitch` Y in `[-pi/2, pi/2]`, `yaw` Z) in `[rad]` or `[deg]`
-* Mandatory fields: `sample_period_s` (`> 0`)
-* Defaults when zero-initialized: `beta = 0.1`, `remap = identity (+X, +Y, +Z)`
+* **Header & Standard:** `include/att_madgwick.h` (C99)
+* **Data Type:** `float`
+* **Output Formats:** unit quaternion `[q0, q1, q2, q3] = [w, x, y, z]` and intrinsic ZYX Euler angles (`roll` X, `pitch` Y in `[-pi/2, pi/2]`, `yaw` Z)
+
+### Parameters, Units, and Domains
+
+| Symbol / Field | Unit | Domain | Default (zero-init) |
+| :--- | :--- | :--- | :--- |
+| `sample_period_s` (`dt`) | `s` | `> 0` | Mandatory |
+| `beta` | — | `>= 0` | `0` -> `0.1` |
+| `remap` | — | Axis `0..2`, sign `+1 / -1` | All zero -> identity (`+X, +Y, +Z`) |
+| `gx, gy, gz` | `rad/s` | Finite | Runtime input |
+| `ax, ay, az` | `m/s^2` or `g` | Finite | Runtime input |
+| `mx, my, mz` | `uT` or normalized | Finite | Runtime input (9-DOF) |
 
 ## Quick Start
 

@@ -4,18 +4,31 @@ Smooths noisy sensor readings by attenuating rapid high-frequency fluctuations w
 
 ## Features
 
-* Computes `y[k] = alpha * u[k] + (1 - alpha) * y[k-1]` per channel.
-* Supports direct smoothing factor `alpha` or Backward-Euler cutoff configuration `alpha = (2*pi*fc*dt) / (1 + 2*pi*fc*dt)`.
+* Supports direct smoothing factor `alpha` or `-3 dB` cutoff frequency configuration.
 * Processes single or multiple channels with independent per-channel frequencies and rejects non-finite inputs.
 
 ## Specifications
 
-* Header: `include/filter_lpf.h`
-* Standard: C99
-* Data type: `csc_real_t` (`FILTER_LPF_BUFFER_SIZE(dim)` elements)
-* Variables, units & ranges: `alpha` dimensionless in `(0.0, 1.0]` (`1.0` passes input unchanged); `cutoff_freq_hz` (`fc`) in `[Hz]` (`> 0`, `-3 dB` point); `sample_period_s` (`dt`) in `[s]` (`> 0`)
-* Mandatory fields: `dim` (`> 0`), `memory_buffer` (for `filter_lpf_init`), plus `alpha` (direct mode) or `cutoff_freq_hz` and `sample_period_s` (cutoff mode)
-* Defaults when zero-initialized: `mode = FILTER_LPF_INIT_DIRECT`
+* **Header & Standard:** `include/filter_lpf.h` (C99)
+* **Data Type & Buffer:** `csc_real_t` (`FILTER_LPF_BUFFER_SIZE(dim)` elements)
+
+### Filter Equations
+
+```text
+y[k]  = alpha * u[k] + (1 - alpha) * y[k-1]
+alpha = (2 * pi * fc * dt) / (1 + 2 * pi * fc * dt)   (cutoff mode)
+```
+
+### Parameters, Units, and Domains
+
+| Symbol / Field | Unit | Domain | Default (zero-init) |
+| :--- | :--- | :--- | :--- |
+| `dim` | — | `> 0` | Mandatory |
+| `mode` | — | `DIRECT` or `CUTOFF` | `FILTER_LPF_INIT_DIRECT` |
+| `memory_buffer` | — | Size `FILTER_LPF_BUFFER_SIZE(dim)` | Mandatory for `init` |
+| `alpha` | — | `(0.0, 1.0]` | Mandatory in `DIRECT` |
+| `cutoff_freq_hz` (`fc`) | `Hz` | `> 0` | Mandatory in `CUTOFF` |
+| `sample_period_s` (`dt`) | `s` | `> 0` | Mandatory in `CUTOFF` |
 
 ## Quick Start
 

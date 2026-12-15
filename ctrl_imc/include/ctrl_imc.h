@@ -1,123 +1,140 @@
 /**
  * @file ctrl_imc.h
- * @brief Production-ready, dimension-agnostic Internal Model Control (IMC) for First-Order Systems.
- * @defgroup ctrl_imc Internal Model Control
- * @{
+ * @brief N-dimensional first-order Internal Model Control (IMC) controller.
  *
- * Implements a Tustin-discretized Internal Model Controller (IMC) parameterized
- * directly by physical plant parameters:
- *   - Plant static gain (Kp)
- *   - Plant dominant time constant (tau_p)
- *   - Desired closed-loop tuning time constant (tau_c / lambda)
- *   - ESP-IDF standard opaque handle architecture.
+ * Implements a Tustin-discretized IMC law for first-order plants:
+ *   u[k] = u[k-1] + k1 * e[k] + k2 * e[k-1]
+ *   where k1 = dt / (2 * tau_c * kp) + tau_p / (tau_c * kp)
+ *         k2 = dt / (2 * tau_c * kp) - tau_p / (tau_c * kp)
  */
 
 #pragma once
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "csc_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define CTRL_IMC_BUFFER_SIZE(dim) ((dim) * 6)
+/* Number of csc_real_t elements required in config->memory_buffer. */
+#define CTRL_IMC_BUFFER_SIZE(dim) ((dim) * 6u)
+#define CTRL_IMC_STORAGE_BYTES    128u
 
-/**
- * @brief Status return codes for ctrl_imc.
- */
-typedef enum {
-    CTRL_IMC_OK = 0,
-    CTRL_IMC_ERR_INVALID_ARG = -1,
-    CTRL_IMC_ERR_INVALID_STATE = -2,
-    CTRL_IMC_ERR_NO_MEM = -3
-} ctrl_imc_status_t;
+/* Minimal quick-start initializer; leaves output saturation and rate limiting disabled. */
+#define CTRL_IMC_CONFIG_DEFAULT(dim_val, dt_s, kp_val, tau_p_s, tau_c_s, buf_ptr) \
+    {                                                                             \
+        .dim = (dim_val),                                                         \
+        .sample_period_s = (dt_s),                                                \
+        .plant_gain = (kp_val),                                                   \
+        .plant_time_constant_s = (tau_p_s),                                       \
+        .control_time_constant_s = (tau_c_s),                                     \
+        .memory_buffer = (buf_ptr)                                                \
+    }
 
-/**
- * @brief Configuration structure for N-dimensional first-order IMC controller.
- */
+/* Backward-compatibility aliases for v0.1 callers. */
+typedef csc_status_t ctrl_imc_status_t;
+#define CTRL_IMC_OK                CSC_OK
+#define CTRL_IMC_ERR_INVALID_ARG   CSC_ERR_INVALID_ARG
+#define CTRL_IMC_ERR_INVALID_STATE CSC_ERR_INVALID_STATE
+#define CTRL_IMC_ERR_NO_MEM        CSC_ERR_NO_MEM
+
+/* Caller-owned opaque storage for static instantiation. */
 typedef struct {
-    size_t dim;                               /**< Dimension count */
-    float sample_period_s;                    /**< Sampling period [s], must be > 0.0 */
+    union {
+        void *align_ptr;
+        csc_real_t align_real;
+        uint64_t align_u64;
+    } _align;
+    uint8_t bytes[CTRL_IMC_STORAGE_BYTES];
+} ctrl_imc_storage_t;
 
-    /* Per-channel plant parameters (arrays of size 'dim', or NULL for scalar fallback) */
-    const float *plant_gain_array;             /**< Per-channel plant static gain Kp (nullable) */
-    const float *plant_time_constant_s_array;  /**< Per-channel plant dominant time constant tau_p [s] (nullable) */
-    const float *control_time_constant_s_array;/**< Per-channel desired closed-loop time constant tau_c [s] (nullable) */
-    float plant_gain;                          /**< Uniform plant static gain fallback */
-    float plant_time_constant_s;               /**< Uniform plant dominant time constant fallback */
-    float control_time_constant_s;             /**< Uniform desired closed-loop time constant fallback */
+typedef struct {
+    size_t dim;                                       /**< Channel count (> 0) */
+    csc_real_t sample_period_s;                       /**< Sampling period in seconds (> 0) */
 
-    /* Per-channel saturation limits (arrays of size 'dim', or NULL for scalar fallback) */
-    const float *out_min_array;                /**< Per-channel lower saturation limit (nullable) */
-    const float *out_max_array;                /**< Per-channel upper saturation limit (nullable) */
-    float out_min;                             /**< Uniform lower saturation limit fallback */
-    float out_max;                             /**< Uniform upper saturation limit fallback */
+    /* Per-channel plant parameters (optional; NULL uses scalar values) */
+    const csc_real_t *plant_gain_array;               /**< Plant static gains [y/u] (size dim, may be NULL) */
+    const csc_real_t *plant_time_constant_s_array;    /**< Plant time constants [s] (size dim, may be NULL) */
+    const csc_real_t *control_time_constant_s_array;  /**< Closed-loop time constants [s] (size dim, may be NULL) */
+    csc_real_t plant_gain;                            /**< Scalar plant static gain [y/u] (!= 0) */
+    csc_real_t plant_time_constant_s;                 /**< Scalar plant time constant [s] (> 0) */
+    csc_real_t control_time_constant_s;               /**< Scalar closed-loop time constant [s] (> 0) */
 
-    float *memory_buffer;                      /**< Optional caller-allocated array of size CTRL_IMC_BUFFER_SIZE(dim). If NULL, allocated dynamically. */
+    /* Output limits (optional; NULL uses scalar values).
+     * When both out_min and out_max are 0, saturation is disabled [-CSC_REAL_MAX, +CSC_REAL_MAX]. */
+    const csc_real_t *out_min_array;                  /**< Lower limits (size dim, may be NULL) */
+    const csc_real_t *out_max_array;                  /**< Upper limits (size dim, may be NULL) */
+    csc_real_t out_min;                               /**< Scalar lower limit */
+    csc_real_t out_max;                               /**< Scalar upper limit (> out_min, or both 0 for unbounded) */
+
+    csc_real_t max_rate_per_s;                        /**< Slew-rate limit [units/s]; <= 0 disables */
+    csc_real_t safe_output;                           /**< Output emitted in safe state or on non-finite input */
+
+    /* Caller-allocated array of CTRL_IMC_BUFFER_SIZE(dim) elements.
+     * Required for ctrl_imc_init(); may be NULL in ctrl_imc_create(). */
+    csc_real_t *memory_buffer;
 } ctrl_imc_config_t;
 
-/**
- * @brief Opaque handle representing an IMC controller instance.
- */
 typedef struct ctrl_imc_t *ctrl_imc_handle_t;
 
 /**
- * @brief Initialize the N-D first-order IMC controller.
- *
- * @param[in]  config Pointer to configuration parameters.
- * @param[out] ret_imc Pointer to store returned controller handle.
- * @return ctrl_imc_status_t CTRL_IMC_OK on success, or error code.
+ * @brief Initialize an IMC instance using caller-owned storage.
  */
-ctrl_imc_status_t ctrl_imc_init(const ctrl_imc_config_t *config, ctrl_imc_handle_t *ret_imc);
+csc_status_t ctrl_imc_init(ctrl_imc_storage_t *storage,
+                           const ctrl_imc_config_t *config,
+                           ctrl_imc_handle_t *ret_imc);
+
+csc_status_t ctrl_imc_deinit(ctrl_imc_handle_t imc);
+
+#if CSC_ENABLE_DYNAMIC_ALLOC
+/**
+ * @brief Allocate and initialize an IMC instance on the heap.
+ */
+csc_status_t ctrl_imc_create(const ctrl_imc_config_t *config, ctrl_imc_handle_t *ret_imc);
+csc_status_t ctrl_imc_destroy(ctrl_imc_handle_t imc);
+#endif
 
 /**
- * @brief Deinitialize IMC controller and release resources.
- *
- * @param[in] imc Initialized IMC controller handle.
- * @return ctrl_imc_status_t CTRL_IMC_OK on success, or error code.
+ * @brief Zero historical states and fault flags.
  */
-ctrl_imc_status_t ctrl_imc_deinit(ctrl_imc_handle_t imc);
+csc_status_t ctrl_imc_reset(ctrl_imc_handle_t imc);
+
+csc_status_t ctrl_imc_set_limits(ctrl_imc_handle_t imc, csc_real_t out_min, csc_real_t out_max);
+csc_status_t ctrl_imc_set_rate_limit(ctrl_imc_handle_t imc, csc_real_t max_rate_per_s);
+csc_status_t ctrl_imc_set_safe_output(ctrl_imc_handle_t imc, csc_real_t safe_output);
 
 /**
- * @brief Reset controller historical states to zero.
- *
- * @param[in] imc Initialized IMC controller handle.
- * @return ctrl_imc_status_t CTRL_IMC_OK on success, or error code.
+ * @brief Latch safe state, zero history, and emit safe_output until cleared.
  */
-ctrl_imc_status_t ctrl_imc_reset(ctrl_imc_handle_t imc);
+csc_status_t ctrl_imc_enter_safe_state(ctrl_imc_handle_t imc);
+csc_status_t ctrl_imc_clear_safe_state(ctrl_imc_handle_t imc);
+csc_status_t ctrl_imc_clear_fault_flags(ctrl_imc_handle_t imc);
+
+csc_status_t ctrl_imc_get_fault_flags(ctrl_imc_handle_t imc, csc_fault_flags_t *out_flags);
+csc_status_t ctrl_imc_get_last_output(ctrl_imc_handle_t imc, size_t channel, csc_real_t *out_value);
+csc_status_t ctrl_imc_is_saturated(ctrl_imc_handle_t imc, size_t channel, bool *out_saturated);
 
 /**
- * @brief Compute N-dimensional IMC control actions for the current sample.
+ * @brief Compute N-dimensional IMC control outputs for one sample.
  *
- * @param[in]  imc Initialized IMC controller handle.
- * @param[in]  references Target reference setpoints (array of size 'dim').
- * @param[in]  feedbacks Current plant feedback measurements (array of size 'dim').
- * @param[out] out_control_signals Saturated control output signals (array of size 'dim').
- * @return ctrl_imc_status_t CTRL_IMC_OK on success, or error code.
+ * @param[in]  imc                 Controller handle.
+ * @param[in]  references          Target setpoints (size dim).
+ * @param[in]  measurements        Current process measurements (size dim).
+ * @param[out] out_control_signals Computed control outputs (size dim).
  */
-ctrl_imc_status_t ctrl_imc_process(ctrl_imc_handle_t imc,
-                                   const float *references,
-                                   const float *feedbacks,
-                                   float *out_control_signals);
+csc_status_t ctrl_imc_process(ctrl_imc_handle_t imc,
+                              const csc_real_t *references,
+                              const csc_real_t *measurements,
+                              csc_real_t *out_control_signals);
 
 /**
- * @brief Convenience function to process a 1D scalar IMC loop (dim must be 1).
- *
- * @param[in]  imc Initialized 1D IMC controller handle.
- * @param[in]  reference Target reference setpoint.
- * @param[in]  feedback Current plant feedback.
- * @param[out] out_control_signal Saturated control output signal.
- * @return ctrl_imc_status_t CTRL_IMC_OK on success, or error code.
+ * @brief Single-channel variant of ctrl_imc_process() (requires dim == 1).
  */
-ctrl_imc_status_t ctrl_imc_process_scalar(ctrl_imc_handle_t imc,
-                                          float reference,
-                                          float feedback,
-                                          float *out_control_signal);
+csc_status_t ctrl_imc_process_scalar(ctrl_imc_handle_t imc,
+                                     csc_real_t reference,
+                                     csc_real_t measurement,
+                                     csc_real_t *out_control_signal);
 
 #ifdef __cplusplus
 }
 #endif
-
-/** @} */
